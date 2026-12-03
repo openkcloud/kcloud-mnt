@@ -1,8 +1,9 @@
 -- ════════════════════════════════════════════════════════════════
--- MNT-CORE 시드 v0.1 — 목업(nav.ts v2.1 정렬본) 기준
---   계정 2개(admin/user) · 역할 2종 · LNB 메뉴 전체 · 역할별 매핑
---   적용: psql -U portal_user -d openkcloud_portal -f seed.sql
---   ※ 비밀번호는 목업과 동일(admin/admin, user/user) — 운영 전 반드시 교체
+-- MNT-CORE 시드 v0.1 — 포털 초기 데이터(메뉴 구성은 nav.ts v2.1 정렬본 기준)
+--   기본 계정 · 역할 2종 · 공통코드 · LNB 메뉴 전체 · 역할별 매핑
+--   적용: ./apply_all.sh (이 파일을 포함해 SQL 11개를 순서대로 적용)
+--   ※ 로그인은 Keycloak 이 담당한다(migration_v0.3_auth.sql). 아래 password_hash 는 인증에 쓰지 않는
+--      잔여 칸이며 값은 예시이다. 계정은 Keycloak 사용자와 username 으로 이어진다
 -- ════════════════════════════════════════════════════════════════
 
 BEGIN;

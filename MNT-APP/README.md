@@ -1,21 +1,33 @@
-# openKcloud CMP — AI반도체 클라우드 통합관리 플랫폼 (Mockup)
+# openKcloud CMP — AI반도체 클라우드 통합관리 플랫폼 (웹 UI)
 
 > **정부 R&D 과제**: AI반도체 클라우드 플랫폼 구축 및 최적화 기술 개발 (IITP)
 > **작성**: 오케스트로(주) · **연동**: ETRI · 이노그리드 · KETI · 경희대
-> **상태**: 목업 v1.0 (ETRI 260615 검토 의견 반영 완료)
+> **상태**: v0.2.0. 실 데이터 연동 화면 28개와 임시 데이터(목업) 화면 13개가 함께 있다. 화면별 구분은 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md) 참고
 
-이종 AI반도체(GPU·NPU·PIM·HBM-PIM)를 단일 콘솔에서 관리하는 CMP(Cloud Management Platform)의 UI 목업이다.
+이종 AI반도체(GPU·NPU·PIM·HBM-PIM)를 단일 콘솔에서 관리하는 CMP(Cloud Management Platform)의 웹 UI이다.
+처음에는 UI 목업으로 시작했고, 지금은 대부분의 화면이 백엔드(MNT-CORE·IAAS·PAAS·OBS·AINB)와 연동한다.
 OpenStack(IaaS) · Kubernetes(PaaS) · Kubeflow(AI 개발환경) · Rebellions ModelZoo(마켓플레이스)를 하나의 포탈로 통합.
 
 ---
 
 ## 🚀 실행
 
-### 로컬 개발
+### 데모 실행 (로그인·백엔드 없이)
+```bash
+npm install
+npm run demo           # http://localhost:3000
+```
+Keycloak 로그인과 백엔드 없이 예시 데이터로 전체 메뉴를 연다. 저장소를 내려받아 화면만 확인할 때 쓴다.
+- 화면 위 띠에 「데모 실행」이 표시되고, 띠에서 관리자 화면과 사용자 화면을 바꾼다.
+- 실 데이터 연동 화면의 조회도 예시 응답(`src/mocks/demo/`)을 받는다. 생성·변경·삭제는 반영되지 않고 안내 문구가 나온다.
+- `npm run build:demo`는 같은 구성의 정적 결과물을 `out/`에 만든다. 정적 서버로 열면 된다(예: `python3 -m http.server 3000 -d out`).
+
+### 로컬 개발 (실 데이터 연동)
 ```bash
 npm install
 npm run dev            # http://localhost:3000 (또는 3001)
 ```
+백엔드와 Keycloak이 필요하다(아래 「로그인 계정」). 주소는 `.env.example`을 `.env.local`로 복사해 지정한다.
 
 ### 원격 배포 (Netlify · 원클릭)
 ```bash
@@ -23,12 +35,14 @@ npm run dev            # http://localhost:3000 (또는 3001)
 deploy.bat 더블클릭
 ```
 첫 실행 시 브라우저로 Netlify 로그인 1회 후 자동 배포. 이후 실행은 같은 URL에 덮어쓰기.
+- 스크립트는 `out/` 폴더가 없을 때 데모 실행 결과물(`npm run build:demo`)을 만들어 올린다. 일반 빌드(`npm run build`) 결과물은 Keycloak에 닿지 않는 곳에서는 로그인 단계를 넘지 못한다.
+- 다른 빌드의 `out/` 폴더가 남아 있으면 지우고 실행한다.
 
 ### 로그인 계정
 Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak 로그인 화면으로 넘어간다.
 - 접속 PC hosts 에 `172.30.1.200 keycloak.dev.okestro` 등록, MNT-CORE(8000)·MNT-IAAS(8001) 실행
 - `localhost` 로만 연다(다른 PC 에서 IP 로 열면 PKCE 가 막힌다). 3001 로 띄우면 CORE·IAAS `CORS_ORIGINS` 에 추가
-- 비밀번호는 개발 Keycloak 관리자에게. Netlify 목업 배포(`npm run build`)는 Keycloak 에 닿지 않아 로그인할 수 없다
+- 비밀번호는 개발 Keycloak 관리자에게. 위 hosts 주소는 개발사 내부 개발용 Keycloak이다. 외부에서는 `NEXT_PUBLIC_KEYCLOAK_URL`에 자신의 Keycloak 주소를 지정하거나 데모 실행(`npm run demo`)을 쓴다
 
 | 역할 | 개발 계정 | 사이드바 초점 |
 |---|---|---|
@@ -38,6 +52,8 @@ Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak
 ---
 
 ## 📊 ETRI 260615 피드백 반영 현황 (총 44건)
+
+> 목업 단계(2026년 6월)의 검토 의견 반영 기록이다. 현재 화면의 연동 상태는 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)를 본다. 아래 표의 상태(대기, 부분 반영 등)는 작성 시점 기준이다.
 
 ### 📈 진척 요약
 | 상태 | 건수 | 비율 |
@@ -142,48 +158,44 @@ Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak
 | Framework | Next.js 16 (App Router · Webpack build) · React 19 · TypeScript |
 | 스타일 | Tailwind 4 · shadcn/ui (New York) · Pretendard Variable |
 | 상태·데이터 | TanStack Query v5 · Zustand · react-hook-form · zod |
-| Mock | MSW v2 (Service Worker · fixtures.ts) |
+| Mock | MSW v2 (Service Worker · fixtures.ts). 배포 빌드에서는 목업 화면(통합 대시보드, 리소스 현황, 인프라 관리, 기술인벤토리 관리, 감사 로그)의 응답만 맡고, 데모 실행에서는 전체 화면의 예시 응답(`src/mocks/demo/`)을 맡는다 |
 | 시각화 | Recharts + 자체 viz 컴포넌트 (Sparkline · Sankey · Isometric 등) |
 | 배포 | Netlify (정적 export · Webpack chunk) |
 
 ---
 
-## 📁 페이지 인벤토리 (총 40+ 화면)
+## 📁 페이지 인벤토리 (메뉴 화면 43개)
 
-```
-개요                → /dashboard (통합 대시보드 + 옵저버빌리티 바로가기)
+화면별 연동 내용과 연동 백엔드는 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)에 있다. 아래에서 ●는 실 데이터 연동, ◐는 부분 연동, ○는 임시 데이터(목업)이다.
 
-옵저버빌리티        → /monitoring, /monitoring/insights (AI 모델 분석)
-                    /monitoring/traces, /monitoring/logs, /monitoring/alerts
-
-클라우드 자원 IaaS   → /iaas + projects·instances·networks·routers
-                     ·security-groups·keypairs·volumes·images·providers
-
-클라우드 자원 PaaS   → /paas + clusters·workloads·services·storage·config
-
-AI 인프라           → /resource-map, /infrastructure/servers, /topology
-
-AI 개발환경         → /ai-development + profiles·notebooks·pipelines
-                     ·experiments·serving·model-insights
-
-서비스 마켓플레이스  → /catalog
-
-운영 (관리자)       → /iam + users·roles·api-keys·audit, /settings
-
-개발환경 IDE       → /notebooks/[id]/ide (풀스크린 iframe 슬롯)
-```
+| 메뉴 | 화면(경로) |
+|---|---|
+| 개요 | ○ 통합 대시보드 `/dashboard` |
+| 옵저버빌리티 | ● 인프라 모니터링 `/monitoring`, ● 로그·이벤트 `/monitoring/logs`, ● 알람 `/monitoring/alerts`, ○ AI 모델 분석 `/monitoring/insights`, ○ 분산 트레이스 `/monitoring/traces` |
+| 클라우드 자원 | ● 자원 신청 관리 `/ticket/requests` |
+| 클라우드 자원 IaaS | ● `/iaas/` 아래 projects, instances(목록·상세), networks, routers, security-groups, keypairs, volumes, images, flavors, device-profiles, accelerator-devices. ○ providers(메뉴에 없는 옛 화면) |
+| 클라우드 자원 PaaS | ● `/paas/` 아래 clusters, workloads, services, storage, config, templates. ○ workloads/[id](메뉴에 없는 옛 화면) |
+| 서비스 마켓플레이스 | ○ `/catalog` |
+| AI 개발환경 | ● `/ai-development`(개요)와 그 아래 profiles, notebooks(목록·상세·IDE), pipelines, serving, model-insights. ◐ experiments |
+| AI 인프라 | ○ 리소스 현황 `/resource-map`, ○ 인프라 관리 `/infrastructure/servers`, ○ 기술인벤토리 관리 `/topology` |
+| 운영(관리자) | ● 메뉴 관리 `/settings/menus`. ○ `/iam/` 아래 users, roles, api-keys, audit. 시스템 설정 `/settings`는 진입 화면 |
 
 ---
 
 ## 📚 프로젝트 문서
 
-- `docs/요구사항_정의서_mockup_반영_검토서.docx` · `.xlsx` — 초기 요구사항 vs 목업 매핑
-- `docs/IaaS_PaaS_기능명세서.xlsx` — 113개 기능의 대분류·API·상태 매트릭스
-- `docs/generate_*.py` — 문서 자동 생성 스크립트
+문서는 저장소 최상위 `docs/` 폴더에 있다.
+
+- [`../docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md): 화면별 실 데이터 연동과 임시 데이터(목업) 구분(현재 상태)
+- `../docs/요구사항_정의서_mockup_반영_검토서.docx`, `.xlsx`: 초기 요구사항과 목업의 대비표(목업 단계 문서)
+- `../docs/IaaS_PaaS_기능명세서.xlsx`: 113개 기능의 대분류, API, 상태 표(목업 단계 문서)
+- `../docs/generate_*.py`: 위 문서의 생성 스크립트
 
 ---
 
 ## 🗓️ 스프린트 히스토리
+
+목업 단계(2026년 6월)의 작업 기록이다.
 
 | 스프린트 | 커밋 | 반영 |
 |---|---|---|
