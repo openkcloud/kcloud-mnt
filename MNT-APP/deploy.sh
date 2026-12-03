@@ -14,7 +14,7 @@ echo ""
 if [ ! -f "out/index.html" ]; then
   echo "[INFO] out/ 폴더가 없음. 먼저 빌드 진행..."
   echo ""
-  npm run build
+  npm run build:demo   # 로그인·백엔드 없이 열리는 데모 실행 결과물
   if [ $? -ne 0 ]; then
     echo ""
     echo "[ERROR] 빌드 실패. 위 에러 메시지를 확인하기."

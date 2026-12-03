@@ -6,6 +6,8 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "build:gateway": "NEXT_PUBLIC_IAAS_API= NEXT_PUBLIC_CORE_API= NEXT_PUBLIC_OBS_API= NEXT_PUBLIC_PAAS_API= NEXT_PUBLIC_AINB_API= NEXT_PUBLIC_KEYCLOAK_URL= next build --webpack",
+    "demo": "node scripts/demo.mjs dev",
+    "build:demo": "node scripts/demo.mjs build",
     "start": "next start",
     "lint": "eslint"
   },

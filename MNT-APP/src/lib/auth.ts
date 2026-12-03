@@ -17,6 +17,7 @@ import { clearTokens, getKeycloak, initKeycloak, loginRedirect, logoutRedirect, 
 import { authFetch, readError, setAuthFailureHandler } from "@/lib/http";
 import { getNavByRole, type NavItem } from "@/lib/nav";
 import { ainbLogin, ainbLogout } from "@/lib/ainb-api";
+import { DEMO, demoRole } from "@/lib/demo";
 
 export type Role = "admin" | "user";
 
@@ -59,6 +60,15 @@ export const MOCK_USERS: Record<string, { password: string; user: User }> = {
   },
 };
 
+/** 데모 실행(npm run demo)의 예시 계정 — mocks/demo/shared.ts 의 DEMO_USERS·DEMO_PROJECTS 와 같은 값 */
+const DEMO_ACCOUNTS: Record<Role, User> = {
+  admin: { id: "1", username: "admin", displayName: "데모 관리자", email: "admin@example.com", org: "openKcloud", role: "admin", projects: ["*"] },
+  user: {
+    id: "2", username: "user", displayName: "데모 사용자", email: "user@example.com", org: "예시 연구소", role: "user",
+    projects: ["0a1b2c3d4e5f40718293a4b5c6d7e801", "0a1b2c3d4e5f40718293a4b5c6d7e802"],
+  },
+};
+
 /** 세션 종료 원인별 안내 — logout·idle·admin·duplicate 는 MNT-CORE cmn_code(IAM_SESSION_END_REASON) 와 같다. */
 const END_MESSAGES: Record<string, string> = {
   logout: "로그아웃 되었습니다.",
@@ -84,7 +94,8 @@ export const useAuth = create<AuthState>()(() => ({
   user: null,
   ended: null,
   // 직접 로그아웃 — 안내 없이 정리 후 로그인 화면(/auth/login → Keycloak 로그인). 다른 탭은 "다른 탭에서 로그아웃" 안내
-  logout: () => endSession("logout", { server: true, broadcast: true, redirect: `${window.location.origin}/auth/login/` }),
+  // 데모 실행은 로그인이 없다 — 첫 화면부터 다시 연다
+  logout: () => DEMO ? Promise.resolve(window.location.assign("/")) : endSession("logout", { server: true, broadcast: true, redirect: `${window.location.origin}/auth/login/` }),
 }));
 
 // ── 시작 ──────────────────────────────────────────────────────────
@@ -94,6 +105,11 @@ let started: Promise<void> | null = null;
 /** 로그인 확인(페이지당 1회) — Keycloak 세션 → MNT-CORE /auth/me. 화면 가드와 /auth/login 이 부른다. */
 export function ensureAuth(): Promise<void> {
   started ??= (async () => {
+    if (DEMO) {
+      // 데모 실행 — Keycloak·MNT-CORE 를 부르지 않고 예시 계정으로 들어간다. 세션 감시(미사용·중복 로그인)도 하지 않는다
+      useAuth.setState({ status: "authenticated", ended: null, user: DEMO_ACCOUNTS[demoRole()] });
+      return;
+    }
     let authenticated = false;
     try {
       authenticated = await initKeycloak();

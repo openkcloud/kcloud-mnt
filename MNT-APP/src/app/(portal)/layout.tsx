@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { useAuth, canAccess, ensureAuth } from "@/lib/auth";
 import { AppSidebar } from "@/components/app-sidebar";
 import { AppHeader } from "@/components/app-header";
+import { DemoBanner } from "@/components/demo-banner";
 import { AuthLoading, SessionBlur, SessionEnded } from "@/components/session-ended";
 
 export default function PortalLayout({
@@ -41,6 +42,7 @@ export default function PortalLayout({
       <div className="flex h-screen w-full overflow-hidden">
         <AppSidebar />
         <div className="flex min-w-0 flex-1 flex-col">
+          <DemoBanner />
           <AppHeader />
           <main className="flex-1 overflow-y-auto bg-background">
             <div className="mx-auto max-w-[1600px] px-6 py-6 lg:px-8">
