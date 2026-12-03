@@ -504,7 +504,11 @@ if MULTI:
     except Exception as _e:  # noqa: BLE001
         print(f"[mnt-ainb] 보관된 서비스 클러스터 접속 정보를 읽지 못했습니다: {_e}")
 else:
-    _clusters["default"] = _Cluster("default")
+    try:
+        _clusters["default"] = _Cluster("default")
+    except config.ConfigException as _e:
+        # 접속 정보(kubeconfig)가 없어도 서버는 띄운다 — 쿠버네티스가 필요한 요청만 503 으로 응답한다(_cur)
+        print(f"[mnt-ainb] 쿠버네티스 연결 설정이 없습니다. KUBECONFIG 를 지정하거나 CLUSTER_SOURCE=paas 로 실행하세요: {_e}")
 
 app = FastAPI(title="openKcloud CMP Backend", version="0.1.0")
 

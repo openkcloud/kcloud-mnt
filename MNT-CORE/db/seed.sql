@@ -1,8 +1,9 @@
 -- ════════════════════════════════════════════════════════════════
--- MNT-CORE 시드 v0.1 — 목업(nav.ts v2.1 정렬본) 기준
---   계정 2개(admin/user) · 역할 2종 · LNB 메뉴 전체 · 역할별 매핑
---   적용: psql -U portal_user -d openkcloud_portal -f seed.sql
---   ※ 비밀번호는 목업과 동일(admin/admin, user/user) — 운영 전 반드시 교체
+-- MNT-CORE 시드 v0.1 — 포털 초기 데이터(메뉴 구성은 nav.ts v2.1 정렬본 기준)
+--   기본 계정 · 역할 2종 · 공통코드 · LNB 메뉴 전체 · 역할별 매핑
+--   적용: ./apply_all.sh (이 파일을 포함해 SQL 11개를 순서대로 적용)
+--   ※ 로그인은 Keycloak 이 담당한다(migration_v0.3_auth.sql). 아래 password_hash 는 인증에 쓰지 않는
+--      잔여 칸이며 값은 예시이다. 계정은 Keycloak 사용자와 username 으로 이어진다
 -- ════════════════════════════════════════════════════════════════
 
 BEGIN;
@@ -35,16 +36,16 @@ INSERT INTO iam_role (code, name, description) VALUES
 
 -- ── 2) 사용자 (목업 계정) ────────────────────────────────────────
 INSERT INTO iam_user (username, password_hash, name, org) VALUES
-    ('admin',   crypt('admin',   gen_salt('bf')), '최현화', 'ETRI'),
-    ('user',    crypt('user',    gen_salt('bf')), '윤호영', '오케스트로'),
-    ('ek.lee',  crypt('ek.lee',  gen_salt('bf')), '이은경', NULL),
-    ('ky.yang', crypt('ky.yang', gen_salt('bf')), '양기영', NULL),
-    ('jw.lee',  crypt('jw.lee',  gen_salt('bf')), '이진우', NULL);
+    ('admin',   crypt('admin',   gen_salt('bf')), '포털 관리자', 'ETRI'),
+    ('user',    crypt('user',    gen_salt('bf')), '포털 사용자', '오케스트로'),
+    ('ek.lee',  crypt('ek.lee',  gen_salt('bf')), '사용자 B', NULL),
+    ('ky.yang', crypt('ky.yang', gen_salt('bf')), '사용자 C', NULL),
+    ('jw.lee',  crypt('jw.lee',  gen_salt('bf')), '사용자 D', NULL);
 
 -- admin/user 는 username==role code 로 자동 매핑
 INSERT INTO iam_user_role (user_id, role_id)
 SELECT u.id, r.id FROM iam_user u JOIN iam_role r ON r.code = u.username;
--- 추가 사용자(이은경·양기영·이진우)는 사용자(user) 권한
+-- 추가 사용자 3명은 사용자(user) 권한
 INSERT INTO iam_user_role (user_id, role_id)
 SELECT u.id, (SELECT id FROM iam_role WHERE code = 'user')
   FROM iam_user u WHERE u.username IN ('ek.lee', 'ky.yang', 'jw.lee');

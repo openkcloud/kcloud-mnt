@@ -1,5 +1,7 @@
 # Mac Mini 로컬 환경 이관 가이드
 
+> **안내(2026-12-03)**: 목업 단계에 쓴 개발 PC 이관 기록이다. 폴더 구조와 배포 설명은 작성 시점 기준이다. 현재 상태는 최상위 [`README.md`](../README.md)와 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)를 본다.
+
 > Windows(`C:\Users\YUN\projects\openkcloud-cmp`)에서 개발하던 프로젝트를
 > Mac Mini 로컬로 옮기는 절차. GitHub 저장소가 이관 매개체다.
 
@@ -28,13 +30,13 @@ nvm install 20 && nvm use 20
 ```sh
 brew install git
 git config --global user.name "YUN Hoyoung"
-git config --global user.email "hy.yun@okestro.com"
+git config --global user.email "<본인 이메일>"
 ```
 
 ### 4. GitHub 인증 (SSH 권장)
 ```sh
 # SSH 키 생성 (없다면)
-ssh-keygen -t ed25519 -C "hy.yun@okestro.com"
+ssh-keygen -t ed25519 -C "<본인 이메일>"
 
 # 공개키를 GitHub에 등록: https://github.com/settings/keys
 cat ~/.ssh/id_ed25519.pub | pbcopy   # 클립보드에 복사됨
@@ -75,7 +77,7 @@ npm run dev
 Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak 로그인 화면으로 넘어간다.
 - 접속 PC hosts 에 `172.30.1.200 keycloak.dev.okestro` 등록, MNT-CORE(8000)·MNT-IAAS(8001) 실행
 - `localhost` 로만 연다(다른 PC 에서 IP 로 열면 PKCE 가 막힌다). 3001 로 띄우면 CORE·IAAS `CORS_ORIGINS` 에 추가
-- 비밀번호는 개발 Keycloak 관리자에게. Netlify 목업 배포(`npm run build`)는 Keycloak 에 닿지 않아 로그인할 수 없다
+- 비밀번호는 개발 Keycloak 관리자에게. Keycloak 에 닿지 않는 곳에서는 일반 빌드(`npm run build`)로 로그인할 수 없으므로 데모 실행(`npm run demo`, `npm run build:demo`)을 쓴다
 
 | 역할 | 개발 계정 |
 |---|---|
@@ -113,9 +115,9 @@ Google Drive/내 드라이브/정부R&D과제(수행)/★16-2. AI반도체 클�
 
 ### Mac에서 Google Drive Desktop 설치
 1. https://www.google.com/drive/download/ 에서 다운로드
-2. hy.yun@okestro.com 계정으로 로그인
+2. 회사 계정으로 로그인
 3. 스트리밍 모드 선택 (권장 — 로컬 디스크 절약)
-4. 접근 경로: `~/Library/CloudStorage/GoogleDrive-hy.yun@okestro.com/내 드라이브/...`
+4. 접근 경로: `~/Library/CloudStorage/GoogleDrive-user@example.com/내 드라이브/...`
    또는 Finder 사이드바의 **Google Drive**
 
 ---
@@ -205,4 +207,4 @@ openkcloud-cmp/
 ## 🔗 링크
 - **저장소**: https://github.com/openkcloud/kcloud-mnt
 - **Netlify 대시보드**: https://app.netlify.com
-- **연락**: hy.yun@okestro.com
+- **연락**: 오케스트로(주). 문의는 저장소의 GitHub Issues 를 이용한다

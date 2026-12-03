@@ -10,7 +10,7 @@ echo.
 if not exist "out\index.html" (
   echo [ERROR] out folder not found. Building first...
   echo.
-  call npm run build
+  call npm run build:demo
   if errorlevel 1 (
     echo.
     echo [ERROR] Build failed. Check the output above.

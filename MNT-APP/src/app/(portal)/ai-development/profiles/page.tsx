@@ -222,7 +222,7 @@ metadata:
 spec:
   owner:
     kind: User
-    name: hhchoi@etri.re.kr
+    name: owner@example.com
   resourceQuotaSpec:
     hard:
       cpu: "256"

@@ -119,8 +119,8 @@ export const orgs: Org[] = [
 
 // username = iam_user.username = iam_ssh_key.owner
 export const portalUsers = [
-  { id: "u-001", username: "admin",   name: "최현화", orgId: "org-etri" },
-  { id: "u-002", username: "user",    name: "윤호영", orgId: "org-okestro" },
+  { id: "u-001", username: "admin",   name: "관리자 A", orgId: "org-etri" },
+  { id: "u-002", username: "user",    name: "사용자 A", orgId: "org-okestro" },
   { id: "u-003", username: "mj.kim",  name: "김민준", orgId: "org-keti" },
   { id: "u-004", username: "js.park", name: "박지수", orgId: "org-etri" },
   { id: "u-005", username: "jh.lee",  name: "이준호", orgId: "org-okestro" },
@@ -809,13 +809,13 @@ export const inferenceServices: KFInferenceService[] = [
 
 // ─────────────────────── Activities & Alerts ───────────────────────
 export const activities: Activity[] = [
-  { id: "act-1", ts: "2026-05-31T14:22:00", actor: "윤호영", action: "VM 시작", target: "llama-trainer-02", result: "success" },
-  { id: "act-2", ts: "2026-05-31T14:18:00", actor: "박의규", action: "Kubeflow Notebook 생성", target: "furiosa-poc", result: "success" },
-  { id: "act-3", ts: "2026-05-31T13:50:00", actor: "최현화", action: "GPU 할당 변경", target: "acc-a100-1-3 → vllm-solar-10b", result: "success" },
+  { id: "act-1", ts: "2026-05-31T14:22:00", actor: "사용자 A", action: "VM 시작", target: "llama-trainer-02", result: "success" },
+  { id: "act-2", ts: "2026-05-31T14:18:00", actor: "사용자 B", action: "Kubeflow Notebook 생성", target: "furiosa-poc", result: "success" },
+  { id: "act-3", ts: "2026-05-31T13:50:00", actor: "관리자 A", action: "GPU 할당 변경", target: "acc-a100-1-3 → vllm-solar-10b", result: "success" },
   { id: "act-4", ts: "2026-05-31T13:32:00", actor: "system-scheduler", action: "워크로드 재배치", target: "kserve-atom-stt → node-atom-2", result: "success" },
-  { id: "act-5", ts: "2026-05-31T12:40:00", actor: "박의규", action: "API Key 발급", target: "kfp-runner-bot", result: "success" },
+  { id: "act-5", ts: "2026-05-31T12:40:00", actor: "사용자 B", action: "API Key 발급", target: "kfp-runner-bot", result: "success" },
   { id: "act-6", ts: "2026-05-31T11:18:00", actor: "system-monitor", action: "고온 경보", target: "acc-a100-1-2 (78°C)", result: "warning" },
-  { id: "act-7", ts: "2026-05-31T09:24:00", actor: "윤호영", action: "프로젝트 쿼터 변경", target: "proj-ai-research (+2 NPU)", result: "success" },
+  { id: "act-7", ts: "2026-05-31T09:24:00", actor: "사용자 A", action: "프로젝트 쿼터 변경", target: "proj-ai-research (+2 NPU)", result: "success" },
   { id: "act-8", ts: "2026-05-30T22:10:00", actor: "system-scheduler", action: "야간 자동 스케일 다운", target: "openkcloud-ai-prod (-2 nodes)", result: "success" },
 ];
 
@@ -1196,7 +1196,7 @@ export const resourceRequests: ResourceRequest[] = [
   // 대기 — GPU · 인터넷망 + 공인 IP 희망 · 키페어
   {
     id: "req-101", type: "vm", status: "pending",
-    requestedBy: "u-002", requestedByName: "윤호영", requestedAt: "2026-09-22T10:12:00Z",
+    requestedBy: "u-002", requestedByName: "사용자 A", requestedAt: "2026-09-22T10:12:00Z",
     orgId: "org-okestro", orgName: "오케스트로",
     projectId: "proj-llm-serving", projectName: "llm-serving",
     vmName: "vllm-serving-01", networkType: "external", floatingIp: true,
@@ -1230,7 +1230,7 @@ export const resourceRequests: ResourceRequest[] = [
     type: "cluster",
     status: "pending",
     requestedBy: "u-002",
-    requestedByName: "윤호영",
+    requestedByName: "사용자 A",
     requestedAt: "2026-09-16T14:10:00Z",
     orgId: "org-okestro", orgName: "오케스트로",
     projectId: "proj-llm-serving",
@@ -1255,7 +1255,7 @@ export const resourceRequests: ResourceRequest[] = [
     keypairId: "sk-3", keypairName: "okestro-ops-key",
     acceleratorKind: "GPU", acceleratorCount: 1,
     provisionSpec: { networkId: "net-llm-int", networkName: "llm-serving-net", networkKind: "project", securityGroups: ["default", "allow-ssh"] },
-    approvedBy: "u-001", approvedByName: "최현화", approvedAt: "2026-09-18T09:00:00Z",
+    approvedBy: "u-001", approvedByName: "관리자 A", approvedAt: "2026-09-18T09:00:00Z",
   },
   // 완료 — external 망 직접 연결 (Static IP 직접 입력)
   {
@@ -1270,7 +1270,7 @@ export const resourceRequests: ResourceRequest[] = [
     acceleratorKind: "GPU", acceleratorCount: 1,
     provisionSpec: { networkId: "net-ext-svc", networkName: "ext-svc-net", networkKind: "external", fixedIp: "198.51.100.24", securityGroups: ["default", "allow-ssh"] },
     result: { serverId: "8f1c2a4e-5b7d-4c9e-a1f3-2d6b8e0c4a71", fixedIp: "198.51.100.24" },
-    approvedBy: "u-001", approvedByName: "최현화", approvedAt: "2026-09-15T15:30:00Z",
+    approvedBy: "u-001", approvedByName: "관리자 A", approvedAt: "2026-09-15T15:30:00Z",
   },
   // 완료 — 내부망 + Floating IP
   {
@@ -1285,12 +1285,12 @@ export const resourceRequests: ResourceRequest[] = [
     acceleratorKind: "NPU", acceleratorCount: 1,
     provisionSpec: { networkId: "net-ai-int", networkName: "ai-research-net", networkKind: "project", floatingNetworkId: "net-ext", floatingNetworkName: "ext-net", securityGroups: ["default", "allow-ssh"] },
     result: { serverId: "3b9e7d21-0c4f-4a8b-9e6d-5f2a1c7b8e90", fixedIp: "192.168.100.37", floatingIp: "203.0.113.58" },
-    approvedBy: "u-001", approvedByName: "최현화", approvedAt: "2026-09-12T15:00:00Z",
+    approvedBy: "u-001", approvedByName: "관리자 A", approvedAt: "2026-09-12T15:00:00Z",
   },
   // 실패 — 서버 생성 단계 실패 (재시도 가능)
   {
     id: "req-007", type: "vm", status: "failed",
-    requestedBy: "u-002", requestedByName: "윤호영", requestedAt: "2026-09-19T10:30:00Z",
+    requestedBy: "u-002", requestedByName: "사용자 A", requestedAt: "2026-09-19T10:30:00Z",
     orgId: "org-okestro", orgName: "오케스트로",
     projectId: "proj-llm-serving", projectName: "llm-serving",
     vmName: "vllm-bench-02", networkType: "external", floatingIp: true,
@@ -1300,7 +1300,7 @@ export const resourceRequests: ResourceRequest[] = [
     acceleratorKind: "GPU", acceleratorCount: 1,
     provisionSpec: { networkId: "net-llm-int", networkName: "llm-serving-net", networkKind: "project", floatingNetworkId: "net-ext", floatingNetworkName: "ext-net", securityGroups: ["default", "allow-ssh", "allow-web"] },
     errorMessage: "No valid host was found. There are not enough hosts available.",
-    approvedBy: "u-001", approvedByName: "최현화", approvedAt: "2026-09-19T11:00:00Z",
+    approvedBy: "u-001", approvedByName: "관리자 A", approvedAt: "2026-09-19T11:00:00Z",
   },
   // 반려
   {
@@ -1311,7 +1311,7 @@ export const resourceRequests: ResourceRequest[] = [
     vmName: "big-trainer-xlarge", networkType: "external", floatingIp: true,
     flavorName: "m1.2xlarge", vcpu: 32, ramGb: 128, diskGb: 1000,
     imageId: "img-1", imageName: "ubuntu-22.04-server", cloudInit: true,
-    approvedRejectBy: "u-001", approvedRejectByName: "최현화", approvedRejectAt: "2026-09-14T14:00:00Z",
+    approvedRejectBy: "u-001", approvedRejectByName: "관리자 A", approvedRejectAt: "2026-09-14T14:00:00Z",
     approvedRejectReason: "대용량 스펙 사용 목적 불명확 — 사유 보완 후 재신청 바랍니다",
   },
   {
@@ -1332,7 +1332,7 @@ export const resourceRequests: ResourceRequest[] = [
     acceleratorKind: "NPU",
     acceleratorCount: 2,
     approvedBy: "u-001",
-    approvedByName: "최현화",
+    approvedByName: "관리자 A",
     approvedAt: "2026-09-10T16:00:00Z",
     resultId: "svc-ai-prod",
   },
