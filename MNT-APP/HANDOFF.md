@@ -7,7 +7,7 @@
 
 ## 0. 첫 30초에 파악할 것
 
-- **누구**: 오케스트로(주) 윤호영(hy.yun@okestro.com)이 개발
+- **누구**: 오케스트로(주)가 개발
 - **뭐**: 정부 IITP R&D 과제 "AI반도체 클라우드 플랫폼" CMP UI 목업 (Next.js)
 - **어디**: https://github.com/openkcloud/kcloud-mnt (`main`)
 - **왜**: ETRI 260615 검토 의견 반영 후 시연·평가 자료로 사용
@@ -169,8 +169,8 @@ openkcloud-cmp/
 ```ts
 // src/lib/auth.ts
 Role = "admin" | "user"
-MOCK_USERS = { admin: {password:"admin", user:{displayName:"최현화", org:"ETRI"}},
-               user:  {password:"user",  user:{displayName:"윤호영", org:"오케스트로(주)"}} }
+MOCK_USERS = { admin: {password:"admin", user:{displayName:"관리자 A", org:"ETRI"}},
+               user:  {password:"user",  user:{displayName:"사용자 A", org:"오케스트로(주)"}} }
 ```
 
 ### 사이드바 순서 (role별 분기)
@@ -261,7 +261,7 @@ done
 
 - **Google Drive 문서 접근**:
   - Windows: `H:\내 드라이브\정부R&D과제(수행)\★16-2. AI반도체 클라우드 플랫폼 구축 및 최적화 기술 개발\10. 목업자료\ETRI 피드백 자료\`
-  - Mac: `~/Library/CloudStorage/GoogleDrive-hy.yun@okestro.com/내 드라이브/정부R&D과제(수행)/★16-2. AI반도체 클라우드 플랫폼 구축 및 최적화 기술 개발/10. 목업자료/ETRI 피드백 자료/`
+  - Mac: `~/Library/CloudStorage/GoogleDrive-user@example.com/내 드라이브/정부R&D과제(수행)/★16-2. AI반도체 클라우드 플랫폼 구축 및 최적화 기술 개발/10. 목업자료/ETRI 피드백 자료/`
 - **한글 파일명 처리**: Git·Bash에서는 문제없지만 일부 스크립트에서 quoting 필요.
 - **CRLF/LF 경고**: Windows에서 만든 파일은 CRLF. Mac에서 pull 시 자동 변환. `.gitattributes` 없이도 동작.
 - **user memory**: `~/.claude/projects/C--Users-YUN--claude-cloudnative/memory/project_openkcloud_cmp.md` (요약본), MEMORY.md 인덱스에 등록됨.

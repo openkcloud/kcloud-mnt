@@ -23,13 +23,13 @@ const EXTENDED_USERS: Array<{
   projects: string[];
 }> = [
   ...Object.values(MOCK_USERS).map((m) => m.user),
-  { id: "u-003", username: "park.ek", displayName: "박의규", email: "ek.park@okestro.com", org: "오케스트로(주)", role: "user", projects: ["*"] },
-  { id: "u-004", username: "kim.bw", displayName: "김바울", email: "bw.kim@innogrid.com", org: "이노그리드", role: "user", projects: ["*"] },
-  { id: "u-005", username: "ahn.jh", displayName: "안재훈", email: "jh.ahn@keti.re.kr", org: "KETI", role: "user", projects: ["*"] },
-  { id: "u-006", username: "huh.un", displayName: "허의남", email: "uinam.huh@khu.ac.kr", org: "경희대 산학협력단", role: "user", projects: ["*"] },
-  { id: "u-007", username: "ham.jc", displayName: "함재춘", email: "jc.ham@kaci.kr", org: "한국AI클라우드산업협회", role: "admin", projects: ["*"] },
-  { id: "u-008", username: "kim.dw", displayName: "김대원", email: "dw.kim@etri.re.kr", org: "ETRI", role: "user", projects: ["*"] },
-  { id: "u-009", username: "shim.jw", displayName: "심정우", email: "jw.shim@etri.re.kr", org: "ETRI", role: "user", projects: ["*"] },
+  { id: "u-003", username: "user-b", displayName: "사용자 B", email: "user-b@example.com", org: "오케스트로(주)", role: "user", projects: ["*"] },
+  { id: "u-004", username: "user-c", displayName: "사용자 C", email: "user-c@example.com", org: "이노그리드", role: "user", projects: ["*"] },
+  { id: "u-005", username: "user-d", displayName: "사용자 D", email: "user-d@example.com", org: "KETI", role: "user", projects: ["*"] },
+  { id: "u-006", username: "user-e", displayName: "사용자 E", email: "user-e@example.com", org: "경희대 산학협력단", role: "user", projects: ["*"] },
+  { id: "u-007", username: "admin-b", displayName: "관리자 B", email: "admin-b@example.com", org: "한국AI클라우드산업협회", role: "admin", projects: ["*"] },
+  { id: "u-008", username: "user-f", displayName: "사용자 F", email: "user-f@example.com", org: "ETRI", role: "user", projects: ["*"] },
+  { id: "u-009", username: "user-g", displayName: "사용자 G", email: "user-g@example.com", org: "ETRI", role: "user", projects: ["*"] },
 ];
 
 export default function UsersPage() {

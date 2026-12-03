@@ -33,7 +33,7 @@ Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak
 | 역할 | 개발 계정 | 사이드바 초점 |
 |---|---|---|
 | **관리자** | `admin` | 개요 → 옵저버빌리티 → 클라우드자원 → 마켓플레이스 → AI개발환경 → AI인프라 → 운영 |
-| **유저** | `gy.yang` | 개요 → 클라우드자원 → 마켓플레이스 → AI개발환경 → 옵저버빌리티 → AI인프라 |
+| **유저** | 개발 Keycloak에 등록된 사용자 계정 | 개요 → 클라우드자원 → 마켓플레이스 → AI개발환경 → 옵저버빌리티 → AI인프라 |
 
 ---
 
@@ -202,4 +202,4 @@ AI 개발환경         → /ai-development + profiles·notebooks·pipelines
 
 - **저장소**: https://github.com/openkcloud/kcloud-mnt
 - **원본 피드백 PDF**: `260615_openKcloud Portal 검토 의견_v1.0.pdf` (ETRI)
-- **연락**: 오케스트로(주) · 윤호영 (hy.yun@okestro.com)
+- **연락**: 오케스트로(주). 문의는 저장소의 GitHub Issues 를 이용한다

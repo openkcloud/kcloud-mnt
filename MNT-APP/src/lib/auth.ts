@@ -38,8 +38,8 @@ export const MOCK_USERS: Record<string, { password: string; user: User }> = {
     user: {
       id: "u-001",
       username: "admin",
-      displayName: "최현화",
-      email: "hhchoi@etri.re.kr",
+      displayName: "관리자 A",
+      email: "admin@example.com",
       org: "ETRI",
       role: "admin",
       projects: ["*"],
@@ -50,8 +50,8 @@ export const MOCK_USERS: Record<string, { password: string; user: User }> = {
     user: {
       id: "u-002",
       username: "user",
-      displayName: "윤호영",
-      email: "hy.yun@okestro.com",
+      displayName: "사용자 A",
+      email: "user@example.com",
       org: "오케스트로(주)",
       role: "user",
       projects: ["*"],

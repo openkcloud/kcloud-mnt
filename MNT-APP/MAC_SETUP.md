@@ -28,13 +28,13 @@ nvm install 20 && nvm use 20
 ```sh
 brew install git
 git config --global user.name "YUN Hoyoung"
-git config --global user.email "hy.yun@okestro.com"
+git config --global user.email "<본인 이메일>"
 ```
 
 ### 4. GitHub 인증 (SSH 권장)
 ```sh
 # SSH 키 생성 (없다면)
-ssh-keygen -t ed25519 -C "hy.yun@okestro.com"
+ssh-keygen -t ed25519 -C "<본인 이메일>"
 
 # 공개키를 GitHub에 등록: https://github.com/settings/keys
 cat ~/.ssh/id_ed25519.pub | pbcopy   # 클립보드에 복사됨
@@ -113,9 +113,9 @@ Google Drive/내 드라이브/정부R&D과제(수행)/★16-2. AI반도체 클�
 
 ### Mac에서 Google Drive Desktop 설치
 1. https://www.google.com/drive/download/ 에서 다운로드
-2. hy.yun@okestro.com 계정으로 로그인
+2. 회사 계정으로 로그인
 3. 스트리밍 모드 선택 (권장 — 로컬 디스크 절약)
-4. 접근 경로: `~/Library/CloudStorage/GoogleDrive-hy.yun@okestro.com/내 드라이브/...`
+4. 접근 경로: `~/Library/CloudStorage/GoogleDrive-user@example.com/내 드라이브/...`
    또는 Finder 사이드바의 **Google Drive**
 
 ---
@@ -205,4 +205,4 @@ openkcloud-cmp/
 ## 🔗 링크
 - **저장소**: https://github.com/openkcloud/kcloud-mnt
 - **Netlify 대시보드**: https://app.netlify.com
-- **연락**: hy.yun@okestro.com
+- **연락**: 오케스트로(주). 문의는 저장소의 GitHub Issues 를 이용한다

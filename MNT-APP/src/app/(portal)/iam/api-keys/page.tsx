@@ -14,10 +14,10 @@ import {
 import { relativeTime } from "@/lib/utils";
 
 const API_KEYS = [
-  { id: "ak-1", name: "kfp-runner-bot", owner: "박의규", scopes: ["kubeflow:*", "paas:workloads:read"], lastUsed: "2026-05-31T13:50:00", createdAt: "2026-04-12", expiresAt: "2027-04-12" },
-  { id: "ak-2", name: "ci-cd-pipeline", owner: "윤호영", scopes: ["paas:workloads:write", "iaas:images:read"], lastUsed: "2026-05-31T12:11:00", createdAt: "2025-12-04", expiresAt: "2026-12-04" },
+  { id: "ak-1", name: "kfp-runner-bot", owner: "사용자 B", scopes: ["kubeflow:*", "paas:workloads:read"], lastUsed: "2026-05-31T13:50:00", createdAt: "2026-04-12", expiresAt: "2027-04-12" },
+  { id: "ak-2", name: "ci-cd-pipeline", owner: "사용자 A", scopes: ["paas:workloads:write", "iaas:images:read"], lastUsed: "2026-05-31T12:11:00", createdAt: "2025-12-04", expiresAt: "2026-12-04" },
   { id: "ak-3", name: "monitoring-exporter", owner: "system", scopes: ["metrics:read"], lastUsed: "2026-05-31T14:28:00", createdAt: "2025-11-01", expiresAt: "—" },
-  { id: "ak-4", name: "data-loader-job", owner: "최현화", scopes: ["iaas:volumes:read", "storage:objects:write"], lastUsed: "2026-05-30T22:14:00", createdAt: "2026-03-22", expiresAt: "2026-09-22" },
+  { id: "ak-4", name: "data-loader-job", owner: "관리자 A", scopes: ["iaas:volumes:read", "storage:objects:write"], lastUsed: "2026-05-30T22:14:00", createdAt: "2026-03-22", expiresAt: "2026-09-22" },
 ];
 
 export default function ApiKeysPage() {

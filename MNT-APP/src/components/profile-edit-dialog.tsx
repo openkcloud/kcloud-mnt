@@ -124,7 +124,7 @@ export function ProfileEditDialog({
         <div className="space-y-3">
           <div className="space-y-1.5">
             <Label htmlFor="pf-owner">소유자 이메일</Label>
-            <Input id="pf-owner" value={owner} placeholder="owner@okestro.com"
+            <Input id="pf-owner" value={owner} placeholder="user@example.com"
                    onChange={(e) => setOwner(e.target.value)} />
           </div>
 

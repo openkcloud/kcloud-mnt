@@ -78,7 +78,7 @@ export function ProfileCreateDialog({
             <Label htmlFor="pf-owner">소유자 이메일</Label>
             <Input
               id="pf-owner"
-              placeholder="owner@okestro.com"
+              placeholder="user@example.com"
               value={ownerEmail}
               onChange={(e) => setOwnerEmail(e.target.value)}
             />
