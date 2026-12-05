@@ -7,7 +7,7 @@
  *   - ""(빈 문자열)   → same-origin 상대경로 (게이트웨이가 /api/core 라우팅하는 운영 구성)
  *   - "http://..."    → 고정 주소
  *
- * 실패 시 정적 nav.ts 로 폴백 — 백엔드가 없어도 목업은 기존대로 동작한다.
+ * 실패 시 정적 nav.ts 로 폴백 — 백엔드가 없어도 사이드바는 표시된다.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
@@ -40,6 +40,7 @@ import {
 import type { Role } from "@/lib/auth";
 import { authFetch, readError } from "@/lib/http";
 import type { NavItem, NavSection } from "@/lib/nav";
+import { isHiddenRoute } from "@/lib/hidden-routes";
 
 const RAW = process.env.NEXT_PUBLIC_CORE_API;
 export const CORE_BASE = RAW === undefined ? "http://localhost:8000" : RAW;
@@ -106,20 +107,25 @@ interface ApiMenusResponse {
   sections: ApiMenuNode[];
 }
 
+// 노출하지 않는 화면(hidden-routes.ts)은 DB 메뉴에 남아 있어도 사이드바에 넣지 않는다
+const visible = (nodes: ApiMenuNode[] | undefined): ApiMenuNode[] => (nodes ?? []).filter((n) => !isHiddenRoute(n.path));
+
 function toNavItem(node: ApiMenuNode): NavItem {
+  const children = visible(node.children);
   return {
     label: node.label,
     href: node.path ?? "#",
     icon: (node.icon && ICON_MAP[node.icon]) || CircleDot,
     ...(node.path && MATCH_RULES[node.path] ? { match: MATCH_RULES[node.path] } : {}),
-    ...(node.children?.length ? { children: node.children.map(toNavItem) } : {}),
+    ...(children.length ? { children: children.map(toNavItem) } : {}),
   };
 }
 
 function toSections(data: ApiMenusResponse): NavSection[] {
   return data.sections
     .filter((s) => s.menu_type === "section")
-    .map((s) => ({ label: s.label, items: (s.children ?? []).map(toNavItem) }));
+    .map((s) => ({ label: s.label, items: visible(s.children).map(toNavItem) }))
+    .filter((s) => s.items.length > 0);
 }
 
 /** 내 역할의 메뉴(역할은 서버가 토큰으로 판단) — 성공 시 DB 메뉴, 실패 시 undefined(호출측이 정적 nav 폴백).

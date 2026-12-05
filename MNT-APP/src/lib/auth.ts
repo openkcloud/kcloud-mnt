@@ -16,6 +16,7 @@ import { CORE_BASE } from "@/lib/menu-api";
 import { clearTokens, getKeycloak, initKeycloak, loginRedirect, logoutRedirect, revokeSession } from "@/lib/keycloak";
 import { authFetch, readError, setAuthFailureHandler } from "@/lib/http";
 import { getNavByRole, type NavItem } from "@/lib/nav";
+import { isHiddenRoute } from "@/lib/hidden-routes";
 import { ainbLogin, ainbLogout } from "@/lib/ainb-api";
 import { DEMO, demoRole } from "@/lib/demo";
 
@@ -32,7 +33,7 @@ export interface User {
   avatar?: string;
 }
 
-// IAM 목업 화면(사용자 목록) 표시용 — 인증에는 사용하지 않음
+// IAM 사용자 목록 화면의 표시용 계정 — 인증에는 사용하지 않음
 export const MOCK_USERS: Record<string, { password: string; user: User }> = {
   admin: {
     password: "admin",
@@ -326,6 +327,7 @@ const ADMIN_ONLY = (() => {
 
 export function canAccess(role: Role | undefined, path: string): boolean {
   if (!role) return false;
+  if (isHiddenRoute(path)) return false; // 노출하지 않는 화면은 역할과 무관하게 닫는다
   if (role === "admin") return true;
   const p = path.replace(/\/+$/, "") || "/";
   return !ADMIN_ONLY.some((h) => p === h || p.startsWith(`${h}/`));

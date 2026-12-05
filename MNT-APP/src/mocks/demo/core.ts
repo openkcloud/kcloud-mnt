@@ -56,9 +56,6 @@ const MENUS: MenuDef[] = [
       { code: "paas.config", label: "설정 관리", path: "/paas/config", icon: "Boxes", user: true },
     ] },
   ] },
-  { code: "sec.marketplace", label: "서비스 마켓플레이스", user: true, children: [
-    { code: "market.catalog", label: "서비스 마켓플레이스", path: "/catalog", icon: "ShoppingBag", user: true },
-  ] },
   { code: "sec.aidev", label: "AI 개발환경", user: true, children: [
     { code: "aidev.notebook", label: "AI 노트북", path: "/ai-development", icon: "BrainCircuit", user: true, children: [
       { code: "aidev.workspace", label: "워크스페이스", path: "/ai-development/profiles", icon: "BrainCircuit", user: true },
@@ -68,18 +65,7 @@ const MENUS: MenuDef[] = [
       { code: "aidev.perf", label: "성능 분석", path: "/ai-development/model-insights", icon: "BrainCircuit", user: true },
     ] },
   ] },
-  { code: "sec.aiinfra", label: "AI 인프라", user: true, children: [
-    { code: "aiinfra.resourcemap", label: "리소스 현황", path: "/resource-map", icon: "Database", user: true },
-    { code: "aiinfra.infra", label: "인프라 관리", path: "/infrastructure/servers", icon: "Server", user: true },
-    { code: "aiinfra.topology", label: "기술인벤토리 관리", path: "/topology", icon: "Layers", user: true },
-  ] },
   { code: "sec.ops", label: "운영", children: [
-    { code: "ops.iam", label: "IAM·접근제어", path: "/iam", icon: "ShieldCheck", children: [
-      { code: "iam.users", label: "사용자", path: "/iam/users", icon: "ShieldCheck" },
-      { code: "iam.roles", label: "역할·권한", path: "/iam/roles", icon: "ShieldCheck" },
-      { code: "iam.apikeys", label: "API Key", path: "/iam/api-keys", icon: "ShieldCheck" },
-      { code: "iam.audit", label: "감사 로그", path: "/iam/audit", icon: "ShieldCheck" },
-    ] },
     { code: "ops.settings", label: "시스템 설정", path: "/settings", icon: "Settings", children: [
       { code: "settings.menus", label: "메뉴 관리", path: "/settings/menus", icon: "Settings" },
     ] },
