@@ -13,7 +13,7 @@ from ..monitor_client import monitor
 
 router = APIRouter(tags=["monitoring"])
 
-# 벤더 → 화면 표기(목업 3열과 일치)
+# 벤더 → 화면 표기(화면의 3열과 일치)
 VENDOR_LABEL = {
     "furiosa": "Furiosa RNGD (NPU)",
     "rebellions": "Rebellions ATOM (NPU)",

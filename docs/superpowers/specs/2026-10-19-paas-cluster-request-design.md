@@ -86,7 +86,7 @@ Magnum 으로 클러스터를 만든 뒤 **프로젝트 네임스페이스**를 
 | 희망 네트워크 | 내부망 / 인터넷망 — VM 신청과 같은 선택지(`USER_NETWORKS`). 공인 IP 희망 토글은 없음 |
 | 용도 | 자유 입력(300자, AI 워크스페이스와 같음) |
 
-목업의 'Kubernetes 버전' 선택은 템플릿 선택으로 바뀐다(Magnum 에서 버전은 템플릿 이미지가 정한다).
+기존 화면의 'Kubernetes 버전' 선택은 템플릿 선택으로 바뀐다(Magnum 에서 버전은 템플릿 이미지가 정한다).
 
 **서버 확인 (`POST /tickets/cluster`)**: 멤버·역할(`_check_requestable`), 프로젝트(라이브), 이름 규칙·중복,
 템플릿 존재·공개, 플레이버 존재, 노드 수 범위. `request_spec` 에 저장:
@@ -183,7 +183,7 @@ flavorId, namespace, purpose` (+ 표시용 플레이버 이름·vCPU·RAM).
 - `db/paas_cluster_request.sql`(새): 단계 공통코드. `TKT_TYPE` 의 `cluster` 는 이미 있다. 시험 DB(`tests/run_tests.sh`)에도 적용.
 
 **MNT-APP**
-- `resource-request-wizard.tsx` `ClusterRequestForm`: 목업 → 실연동(프로젝트·템플릿·플레이버·이름 확인·제출).
+- `resource-request-wizard.tsx` `ClusterRequestForm`: 고정 양식 → 실연동(프로젝트·템플릿·플레이버·이름 확인·제출).
   `VmRequestForm` 스펙 단계: `useFlavors()` + `isPublic` 필터 → 선택한 프로젝트의 플레이버 목록.
 - `iaas-api.ts`: 프로젝트 플레이버 훅(`useProjectFlavors`) — VM·클러스터 신청 공용.
 - `ticket-api.ts`: 신청·이름 확인·프로비저닝 훅.

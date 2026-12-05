@@ -24,6 +24,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { Role } from "@/lib/auth";
+import { isHiddenRoute } from "@/lib/hidden-routes";
 
 export interface NavItem {
   label: string;
@@ -209,6 +210,7 @@ export const NAV_SECTIONS: NavSection[] = NAV_SECTIONS_ADMIN;
 
 function keep(item: NavItem, role: Role): boolean {
   if (item.roles && !item.roles.includes(role)) return false;
+  if (isHiddenRoute(item.href)) return false; // 노출하지 않는 화면(hidden-routes.ts)
   return true;
 }
 

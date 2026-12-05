@@ -1,7 +1,7 @@
 # 알람 정책 생성 폼 + 미리 평가 — 설계 문서
 
 작성일: 2026-10-20
-근거: 이노그리드 전달 스펙(알람 최신 업데이트) + `docs/알람정책 생성 UI(예상).html` 목업
+근거: 이노그리드 전달 스펙(알람 최신 업데이트) + `docs/알람정책 생성 UI(예상).html` 화면 시안
 대상: MNT-OBS(백엔드 중개) · MNT-APP `/monitoring/alerts`(프론트)
 
 ## 목표
@@ -11,10 +11,10 @@
 ## 결정 사항 (브레인스토밍 확정)
 
 - 범위: **OBS 백엔드 + 프론트 전부**
-- 조건 연산자(op): **4종** `>= > <= <` (목업 기준)
+- 조건 연산자(op): **4종** `>= > <= <` (화면 시안 기준)
 - duration·window_min 입력: **프리셋 드롭다운** (duration `[0m,2m,3m,5m,10m]`, window_min `[1,5,10,30]분`)
 - preview(미리 평가): **이번에 포함** — 정책 목록 각 행 "미리 평가" 버튼 → 결과 모달 + 생성 성공 토스트
-- 지표(metric) 목록: **`/alerts/metrics` 동적 로드** (목업의 6종 하드코딩 아님). 응답 `data[].{key,label,unit,kind}`, `kind`(resource|log|slo)로 감시대상 필드 제어(POST엔 kind 미전송)
+- 지표(metric) 목록: **`/alerts/metrics` 동적 로드** (화면 시안의 6종 하드코딩 아님). 응답 `data[].{key,label,unit,kind}`, `kind`(resource|log|slo)로 감시대상 필드 제어(POST엔 kind 미전송)
 
 ## 실측 응답 형태 (테스트베드 Monitor v2)
 
@@ -88,7 +88,7 @@ def alerts_policy_preview(policy_id: str, body: dict = Body(default={})):
 ### 정책 생성 버튼/다이얼로그
 - "정책 생성(제공 예정)" → **"정책 생성"** → `CreatePolicyDialog` 오픈.
 
-### `CreatePolicyDialog` 동작 (목업 로직)
+### `CreatePolicyDialog` 동작 (화면 시안 로직)
 **조건(conditions) 배열** — "모두 만족하면 울림", 1개 이상:
 - 지표 select: `label · {resource:카드별, log:로그, slo:모델별}[kind]`
 - op select: `>= > <= <`
@@ -124,7 +124,7 @@ def alerts_policy_preview(policy_id: str, body: dict = Body(default={})):
 
 ## 범위 밖
 - 정책 수정(이미 `PolicyEditDialog` 존재) 확장, 채널 생성 UI 변경(기존 유지).
-- op 6종(스펙) — 목업 기준 4종만.
+- op 6종(스펙) — 화면 시안 기준 4종만.
 
 ## 검증
 - `py_compile` (monitoring.py), `tsc --noEmit`·`eslint`(obs-api.ts, alerts/page.tsx)

@@ -34,7 +34,7 @@ const SEVERITIES = ["critical", "warning", "info"] as const;
 const CHANNEL_TYPES = ["email", "slack", "webhook"] as const;
 
 // ── 정책 생성 폼 상수/헬퍼 ──
-const CREATE_OPS = [">=", ">", "<=", "<"]; // 목업 기준 4종
+const CREATE_OPS = [">=", ">", "<=", "<"]; // 비교 연산자 4종
 const DURATIONS = ["0m", "2m", "3m", "5m", "10m"];
 const WINDOWS = [1, 5, 10, 30];
 const SELECTOR_FIELDS = ["cluster", "node", "acc_id", "model", "container", "unit"] as const;

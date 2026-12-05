@@ -217,7 +217,7 @@ function SpecCell({ r }: { r: ResourceRequest }) {
   const modelOf = useAccelModel();
   if (r.type === "ai-workspace") return <>{limitsText(limitsOf(r))}</>;
   const accels = r.accelerators?.length ? r.accelerators
-    : r.acceleratorKind ? [{ kind: r.acceleratorKind, count: r.acceleratorCount ?? 1 }] // 목업 티켓
+    : r.acceleratorKind ? [{ kind: r.acceleratorKind, count: r.acceleratorCount ?? 1 }] // 가속기 종류·수량만 담긴 형식의 티켓
     : [];
   const badges = <>
     {accels.map((a) => <AccelBadge key={a.kind} kind={a.kind} model={modelOf(r.deviceProfile)} count={a.count} />)}
@@ -747,7 +747,7 @@ function AdminView() {
   if (typeFilter !== "all") filters.type = typeFilter;
   if (orgFilter !== "all") filters.orgId = orgFilter;
 
-  // 전체 신청 = MNT-CORE 실제 티켓 (목업 폴백 없음)
+  // 전체 신청 = MNT-CORE 실제 티켓 (예시 응답으로 대체하지 않음)
   const { data, isLoading, error } = useTickets(filters);
   const { data: orgs = [] } = useOrgs();
   const reviewMutation = useReviewTicket();
@@ -1111,7 +1111,7 @@ function UserView({ username }: { username: string }) {
   const [detailOpen, setDetailOpen] = React.useState(false);
   const [openSeq, setOpenSeq] = React.useState(0); // 연 횟수 — 상세(스테퍼)는 닫아도 마운트된 채라, 열 때마다 새로 그린다
 
-  // 내 신청 = MNT-CORE 실제 티켓 (목업 폴백 없음). 신청자는 서버가 토큰으로 정한다
+  // 내 신청 = MNT-CORE 실제 티켓 (예시 응답으로 대체하지 않음). 신청자는 서버가 토큰으로 정한다
   const filters: Record<string, string> = {};
   if (statusFilter !== "all") filters.status = statusFilter;
   if (typeFilter !== "all") filters.type = typeFilter;

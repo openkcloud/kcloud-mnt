@@ -6,7 +6,7 @@
  *   - 미설정·""(빈값) → same-origin 상대경로 (/api/ainb) — 게이트웨이 운영 기본값
  *   - "http://..."    → 고정 주소 (로컬 dev 예: http://localhost:8300 — MNT-AINB CORS 에 포털 주소 등록 필요)
  *
- * 목업 폴백 없음 — MSW 에 /api/ainb 핸들러가 없어 요청은 그대로 백엔드로 간다.
+ * 예시 응답 대체 없음 — MSW 에 /api/ainb 핸들러가 없어 요청은 그대로 백엔드로 간다.
  * IDE 프록시(/notebook/*)가 세션 쿠키(okc_session)를 쓰므로 모든 호출에 credentials: "include".
  */
 import { useQuery } from "@tanstack/react-query";

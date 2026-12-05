@@ -436,9 +436,6 @@ function LiveInsights() {
                       <Button variant="outline" size="sm" asChild>
                         <Link href="/ai-development/serving">서빙 상태 보기</Link>
                       </Button>
-                      <Button variant="outline" size="sm" asChild>
-                        <Link href="/monitoring/traces">트레이스 보기</Link>
-                      </Button>
                     </div>
                   )}
                 </div>

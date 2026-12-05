@@ -64,7 +64,7 @@ export const iaasHandlers = [
     await delay(100);
     return HttpResponse.json({ items: flavors });
   }),
-  // 템플릿 — Glance 이미지 + cloud-init 여부 · min_disk (이미지 메뉴 목업과 분리)
+  // 템플릿 — Glance 이미지 + cloud-init 여부 · min_disk (이미지 메뉴용 데이터와 분리)
   http.get("/api/iaas/template-images", async () => {
     await delay(100);
     return HttpResponse.json({ items: templateImages });

@@ -7,7 +7,7 @@
  *   - ""(빈값)      → same-origin (게이트웨이가 /api/iaas 라우팅하는 운영 구성)
  *   - "http://..."  → 고정 주소
  *
- * 실패 시 MSW 목업(/api/iaas/*)으로 폴백 — 백엔드 없이도 목업 동작 유지. 단 401·403(로그인·권한)은 폴백하지 않는다.
+ * 실패 시 MSW 예시 응답(/api/iaas/*)으로 대체 — 백엔드 없는 로컬 개발용. 단 401·403(로그인·권한)은 대체하지 않는다.
  * 모든 호출에 토큰(authFetch)을 붙인다.
  */
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -36,7 +36,7 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T;
 }
 
-/** 로그인·권한 오류는 목업으로 가리지 않는다. */
+/** 로그인·권한 오류는 예시 응답으로 가리지 않는다. */
 function isAuthError(e: unknown): boolean {
   return e instanceof ApiError && (e.status === 401 || e.status === 403);
 }
@@ -113,7 +113,7 @@ export function useDeleteProject() {
   });
 }
 
-/** 프로젝트 목록(경량, 쿼터 미포함) — MNT-IAAS 우선, 실패 시 MSW 목업 폴백.
+/** 프로젝트 목록(경량, 쿼터 미포함) — MNT-IAAS 우선, 실패 시 MSW 예시 응답으로 대체.
  *  쿼터는 N+1 방지를 위해 목록에 넣지 않고, 상세(useProject)에서 on-demand 조회한다. */
 export function useProjects() {
   const pollMs = usePollingInterval((s) => s.intervalMs);
@@ -173,7 +173,7 @@ export interface NetworkDetail {
   };
 }
 
-/** 네트워크 목록(요약) — MNT-IAAS(Neutron) 우선, 실패 시 MSW 목업 폴백. */
+/** 네트워크 목록(요약) — MNT-IAAS(Neutron) 우선, 실패 시 MSW 예시 응답으로 대체. */
 export function useNetworks() {
   const pollMs = usePollingInterval((s) => s.intervalMs);
   return useQuery({
@@ -583,7 +583,7 @@ export function useImages() {
     refetchInterval: pollMs || false,
   });
 }
-/** 프로젝트별 쿼터·사용량 — 신청 화면 프로젝트 카드(남은 vCPU·RAM·Disk). 사용자는 소속 프로젝트만. 목업 폴백 없음. */
+/** 프로젝트별 쿼터·사용량 — 신청 화면 프로젝트 카드(남은 vCPU·RAM·Disk). 사용자는 소속 프로젝트만. 예시 응답 대체 없음. */
 export function useProjectQuotas(enabled = true) {
   return useQuery({
     queryKey: ["iaas-projects", "detail"],
@@ -592,7 +592,7 @@ export function useProjectQuotas(enabled = true) {
     staleTime: 60 * 1000, retry: 0,
   });
 }
-/** 프로젝트가 쓸 수 있는 이미지(public + 프로젝트 소유 + 공유받은 것) — 자원신청 템플릿. 목업 폴백 없음.
+/** 프로젝트가 쓸 수 있는 이미지(public + 프로젝트 소유 + 공유받은 것) — 자원신청 템플릿. 예시 응답 대체 없음.
  *  cloudInit=false 면 키페어 주입 불가(Glance 속성 okc_cloud_init=false). */
 export type ProjectImage = ImageSummary & { cloudInit: boolean };
 export function useProjectImages(projectId: string | undefined) {
@@ -604,7 +604,7 @@ export function useProjectImages(projectId: string | undefined) {
     staleTime: 60 * 1000, retry: 0,
   });
 }
-/** 승인 설정 — 티켓 프로젝트 기준 네트워크(프로젝트 소유 + 공유 + 외부). 목업 폴백 없음. */
+/** 승인 설정 — 티켓 프로젝트 기준 네트워크(프로젝트 소유 + 공유 + 외부). 예시 응답 대체 없음. */
 export function useProjectNetworks(projectId: string | undefined) {
   return useQuery({
     queryKey: ["iaas-project-networks", projectId],
@@ -614,7 +614,7 @@ export function useProjectNetworks(projectId: string | undefined) {
     staleTime: 30 * 1000, retry: 0,
   });
 }
-/** 승인 판단 — 컴퓨트 노드별 후보 여부(Placement)·가속기 여유·프로젝트 쿼터(라이브). 목업 폴백 없음. */
+/** 승인 판단 — 컴퓨트 노드별 후보 여부(Placement)·가속기 여유·프로젝트 쿼터(라이브). 예시 응답 대체 없음. */
 export interface PlacementPreview {
   nodes: { // 모든 컴퓨트 노드 — 후보(신청 스펙이 들어감) 먼저, 각각 여유가 큰 순
     host: string; candidate: boolean; disabled: boolean; // disabled = 꺼 둔 노드
@@ -635,7 +635,7 @@ export function usePlacementPreview(flavorId: string | undefined, projectId: str
     staleTime: 30 * 1000, retry: 0,
   });
 }
-/** 승인 설정 — 프로젝트 보안그룹(라이브). 목업 폴백 없음. */
+/** 승인 설정 — 프로젝트 보안그룹(라이브). 예시 응답 대체 없음. */
 export function useProjectSecurityGroups(projectId: string | undefined) {
   return useQuery({
     queryKey: ["iaas-project-sgs", projectId],
@@ -736,7 +736,7 @@ export function byProjectThenName<T extends { tenantId?: string; name: string }>
     a.name.localeCompare(b.name, "ko");
 }
 
-/** 프로젝트가 쓸 수 있는 플레이버(public + 이 프로젝트에 허용된 비공개) — VM·클러스터 신청. 목업 폴백 없음. */
+/** 프로젝트가 쓸 수 있는 플레이버(public + 이 프로젝트에 허용된 비공개) — VM·클러스터 신청. 예시 응답 대체 없음. */
 export function useProjectFlavors(projectId: string | undefined) {
   return useQuery({
     queryKey: ["iaas-project-flavors", projectId],

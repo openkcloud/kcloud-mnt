@@ -1,6 +1,6 @@
-# 인계 문서 (HANDOFF) — openKcloud CMP Mockup
+# 인계 문서 (HANDOFF) — openKcloud CMP
 
-> **안내(2026-12-03)**: 목업 단계(기준 시점 2026-09-07)에 쓴 인계 기록이다. 이후 Keycloak 로그인과 백엔드 연동이 적용되어, 본문의 로그인 방식(화면 내부 계정 목록), 고정 데이터 중심 구조, 진행률 서술은 현재와 다르다. 현재 상태는 최상위 [`README.md`](../README.md)와 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)를 본다.
+> **안내(2026-12-03)**: 화면 설계 단계(기준 시점 2026-09-07)에 쓴 인계 기록이다. 이후 Keycloak 로그인과 백엔드 연동이 적용되어, 본문의 로그인 방식(화면 내부 계정 목록), 데이터 구조, 진행률 서술은 현재와 다르다. 현재 상태는 최상위 [`README.md`](../README.md)와 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)를 본다.
 
 > **목적**: 다른 Claude 세션(Mac Mini 등)이 이 저장소를 clone 후 **컨텍스트를 100% 복원**하고 즉시 이어서 작업할 수 있도록 하는 완전 인계.
 > **기준 시점**: 2026-09-07 · 최신 커밋 `88970df`
@@ -10,7 +10,7 @@
 ## 0. 첫 30초에 파악할 것
 
 - **누구**: 오케스트로(주)가 개발
-- **뭐**: 정부 IITP R&D 과제 "AI반도체 클라우드 플랫폼" CMP UI 목업 (Next.js)
+- **뭐**: 정부 IITP R&D 과제 "AI반도체 클라우드 플랫폼" CMP UI (Next.js)
 - **어디**: https://github.com/openkcloud/kcloud-mnt (`main`)
 - **왜**: ETRI 260615 검토 의견 반영 후 시연·평가 자료로 사용
 - **지금 진행률**: **28/44건 반영 완료 (64%)**, 이노그리드 대기 6건 제외 실질 84%
@@ -19,7 +19,7 @@
 
 ## 1. 프로젝트 정체성
 
-**정체성**: openKcloud CMP는 이종 AI반도체(GPU·NPU·PIM·HBM-PIM)를 단일 콘솔에서 관리하는 CMP(Cloud Management Platform) UI 목업. OpenStack(IaaS) + Kubernetes(PaaS) + Kubeflow(AI 개발환경) + Rebellions ModelZoo(마켓플레이스) 통합.
+**정체성**: openKcloud CMP는 이종 AI반도체(GPU·NPU·PIM·HBM-PIM)를 단일 콘솔에서 관리하는 CMP(Cloud Management Platform) UI. OpenStack(IaaS) + Kubernetes(PaaS) + Kubeflow(AI 개발환경) + Rebellions ModelZoo(마켓플레이스) 통합.
 
 **주요 참여기관**:
 - **오케스트로(주)**: 포탈 UI·통합 관리 프레임워크 (본 저장소 담당)
@@ -32,7 +32,7 @@
 - Next.js 16 (App Router · **Webpack build** — Turbopack 아님, Netlify 배포 시 필터 문자 이슈로 전환)
 - React 19 · TypeScript · Tailwind 4 · shadcn/ui (New York)
 - TanStack Query v5 · Zustand · react-hook-form · zod
-- MSW v2 (Service Worker 목업, `src/mocks/`)
+- MSW v2 (Service Worker 예시 응답, `src/mocks/`)
 - Recharts + 자체 viz 컴포넌트
 - Netlify (정적 export 배포)
 
@@ -67,7 +67,7 @@
 - ➖ 이슈 없음: 1건 (2%)
 
 **전체 44건 매트릭스는 `README.md`의 §"ETRI 260615 피드백 반영 현황" 참조**.
-**원본 PDF**: `H:\내 드라이브\정부R&D과제(수행)\★16-2. AI반도체 클라우드 플랫폼 구축 및 최적화 기술 개발\10. 목업자료\ETRI 피드백 자료\260615_openKcloud Portal 검토 의견_v1.0.pdf` (Mac에서는 Google Drive 경로).
+**원본 PDF**: 과제 Google Drive 폴더의 「ETRI 피드백 자료」에 있는 `260615_openKcloud Portal 검토 의견_v1.0.pdf`.
 
 **피드백 정리 xlsx**: 같은 폴더의 `ETRI_피드백_정리_260615.xlsx` (44행 매트릭스, 오케스트로가 만든 조치사항 초안 포함).
 
@@ -99,7 +99,7 @@
 | 16 | **자원 신청 통합 위저드 재정비** — 프로젝트 생성→네트워크→볼륨→가속기→VM 다단계 | ~반나절 | `src/components/resource-request-wizard.tsx`, `src/app/(portal)/iaas/instances/page.tsx` |
 | 25+27 | **K8s 클러스터 생성 위저드** — Portal→Magnum→Nova/Neutron→Cluster 5단계 시각화 + VM 수·가속기 선정 단계 | ~반나절 | `src/app/(portal)/paas/clusters/page.tsx` (신규 다이얼로그 추가) |
 | 43 | 스토리지 명세 갱신 | 문서 담당 몫 | (코드 아님) |
-| 2 | 명세↔목업 정기 검토 채널 | 미정 | (프로세스) |
+| 2 | 명세↔화면 정기 검토 채널 | 미정 | (프로세스) |
 
 ### ⚙️ 이노그리드 대기 6건 — 오케스트로 몫 아님
 
@@ -261,9 +261,7 @@ done
 
 ## 10. 기타 컨텍스트
 
-- **Google Drive 문서 접근**:
-  - Windows: `H:\내 드라이브\정부R&D과제(수행)\★16-2. AI반도체 클라우드 플랫폼 구축 및 최적화 기술 개발\10. 목업자료\ETRI 피드백 자료\`
-  - Mac: `~/Library/CloudStorage/GoogleDrive-user@example.com/내 드라이브/정부R&D과제(수행)/★16-2. AI반도체 클라우드 플랫폼 구축 및 최적화 기술 개발/10. 목업자료/ETRI 피드백 자료/`
+- **Google Drive 문서 접근**: 원본 요구사항·피드백 PDF는 과제 Google Drive 폴더의 「ETRI 피드백 자료」에 있다.
 - **한글 파일명 처리**: Git·Bash에서는 문제없지만 일부 스크립트에서 quoting 필요.
 - **CRLF/LF 경고**: Windows에서 만든 파일은 CRLF. Mac에서 pull 시 자동 변환. `.gitattributes` 없이도 동작.
 - **user memory**: `~/.claude/projects/C--Users-YUN--claude-cloudnative/memory/project_openkcloud_cmp.md` (요약본), MEMORY.md 인덱스에 등록됨.

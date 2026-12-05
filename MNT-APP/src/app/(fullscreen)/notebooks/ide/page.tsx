@@ -18,7 +18,6 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Switch } from "@/components/ui/switch";
 import {
   Tabs,
   TabsList,
@@ -41,12 +40,11 @@ import { cn } from "@/lib/utils";
  * ├────────┬─────────────────────────────────┬──────────┤
  * │ Side   │                                 │ Monitor  │
  * │ Panel  │   iframe(connectUrl)            │ (CMP)    │
- * │ (CMP)  │   = 실제 Code Server (Live)     │          │
- * │        │   = mock preview   (Demo)       │          │
+ * │ (CMP)  │   = 실제 Code Server            │          │
  * └────────┴─────────────────────────────────┴──────────┘
  *
- * 실제 Kubeflow 설치 후에는 iframe src 만 변경됩니다.
- * 사이드 패널·헤더·모니터는 그대로 유지 — gap 최소화.
+ * 가운데 영역은 Kubeflow Notebook Controller 가 발급한 접속 주소(connectUrl)를 iframe 으로 연다.
+ * 접속 주소가 없으면 연결 안내만 표시한다.
  *
  * 노트북 이름은 실행 중에 생기므로 정적 export 의 동적 경로 대신 쿼리 파라미터로 받는다 (/notebooks/ide/?id=)
  */
@@ -154,10 +152,7 @@ function NotebookIdePage() {
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1">
             <span className="size-1.5 animate-pulse rounded-full bg-brand-mint-400" />
-            connected via{" "}
-            {nb.connectMode === "live"
-              ? "Kubeflow Notebook Controller"
-              : "Mock Preview"}
+            {nb.connectMode === "live" ? "connected via Kubeflow Notebook Controller" : "IDE 연결 대기"}
           </span>
         </div>
         <div className="flex items-center gap-3 font-mono">
@@ -197,7 +192,7 @@ function ConnectionBadge({
   return (
     <Badge className="bg-amber-500/20 text-amber-300 gap-1 text-[9px]">
       <span className="size-1.5 rounded-full bg-amber-400" />
-      MOCK PREVIEW
+      연결 대기
     </Badge>
   );
 }
@@ -363,10 +358,7 @@ function NotebookSidePanel({
               {nb.connectMode === "live" ? (
                 <>Kubeflow Notebook Controller가 발급한 URL로 실제 Code Server에 iframe 연결됩니다.</>
               ) : (
-                <>
-                  현재는 <strong>Mock Preview</strong> 모드입니다. Kubeflow가
-                  설치되면 자동으로 실제 Code Server로 연결됩니다.
-                </>
+                <>IDE 접속 주소가 아직 없습니다. 개발환경이 실행 상태가 되면 Code Server로 연결됩니다.</>
               )}
             </p>
           </div>
@@ -379,16 +371,14 @@ function NotebookSidePanel({
 }
 
 // ────────────────────────────────────────────────────────
-// Center: Code Server iframe slot ⭐ 핵심
-// 실제 구현 시 iframe.src 만 nb.connectUrl 로 바뀝니다.
+// Center: Code Server iframe slot
 // ────────────────────────────────────────────────────────
 function CodeServerSlot({
   nb,
 }: {
   nb: NonNullable<ReturnType<typeof useNotebookConnect>["data"]>;
 }) {
-  const [forceMock, setForceMock] = React.useState(false);
-  const showLive = nb.connectMode === "live" && !forceMock;
+  const live = nb.connectMode === "live";
 
   return (
     <div className="relative flex min-w-0 flex-1 flex-col bg-slate-950">
@@ -396,24 +386,17 @@ function CodeServerSlot({
       <div className="flex h-7 items-center justify-between border-b border-slate-800 bg-slate-900/60 px-3 text-[10px] text-slate-400">
         <div className="flex items-center gap-2">
           <Globe className="size-3" />
-          <span className="font-mono">
-            {showLive ? nb.connectUrl : "mock-preview://notebook"}
-          </span>
-          <Badge variant="outline" className="border-slate-700 text-[9px] text-slate-300">
-            {showLive ? "iframe" : "preview"}
-          </Badge>
+          <span className="font-mono">{live ? nb.connectUrl : "접속 주소 없음"}</span>
+          {live && (
+            <Badge variant="outline" className="border-slate-700 text-[9px] text-slate-300">
+              iframe
+            </Badge>
+          )}
         </div>
-        {/* 데모 전환 스위치는 개발용 — 실접속 상태에서는 노출하지 않는다 */}
-        {nb.connectMode !== "live" && (
-          <div className="flex items-center gap-1.5">
-            <span>미리보기 모드</span>
-            <Switch checked={forceMock} onCheckedChange={setForceMock} />
-          </div>
-        )}
       </div>
 
       {/* Slot body */}
-      {showLive ? (
+      {live ? (
         <iframe
           src={nb.connectUrl}
           className="block h-full w-full border-0"
@@ -424,109 +407,14 @@ function CodeServerSlot({
              allow="clipboard-read; clipboard-write" */
         />
       ) : (
-        <MockCodeServerPreview nb={nb} />
+        <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center text-slate-400">
+          <AlertTriangle className="size-6 text-amber-400" />
+          <div className="text-sm font-semibold text-slate-200">IDE에 연결할 수 없습니다</div>
+          <p className="max-w-md text-xs leading-relaxed">
+            이 개발환경의 Code Server 접속 주소를 받지 못했습니다. 개발환경이 실행 중인지 확인한 뒤 다시 열어 주세요.
+          </p>
+        </div>
       )}
-    </div>
-  );
-}
-
-// ────────────────────────────────────────────────────────
-// Mock Preview — 실제 Code Server가 없을 때 보여주는 정적 미리보기
-// ────────────────────────────────────────────────────────
-function MockCodeServerPreview({
-  nb,
-}: {
-  nb: NonNullable<ReturnType<typeof useNotebookConnect>["data"]>;
-}) {
-  return (
-    <div className="flex h-full flex-col overflow-hidden">
-      {/* Fake VS Code title bar */}
-      <div className="flex h-6 items-center gap-2 bg-[#3c3c3c] px-3 text-[10px] text-slate-300">
-        <span className="size-2 rounded-full bg-rose-500" />
-        <span className="size-2 rounded-full bg-amber-500" />
-        <span className="size-2 rounded-full bg-brand-mint-500" />
-        <span className="ml-3 font-mono">Visual Studio Code — {nb.name}</span>
-      </div>
-      <div className="flex min-h-0 flex-1 bg-[#1e1e1e] text-[#d4d4d4]">
-        <div className="w-48 shrink-0 border-r border-[#2d2d2d] bg-[#252526] p-2 font-mono text-[10.5px]">
-          <div className="mb-1 text-[9px] uppercase tracking-wider text-[#cccccc]/60">
-            {nb.workspaceVolume.mountPath.replace("/home/", "")}
-          </div>
-          <div className="space-y-0.5">
-            <div className="flex items-center gap-1">
-              <span className="text-amber-400">▾</span> src
-            </div>
-            <div className="pl-3 text-brand-mint-400">📄 train.py</div>
-            <div className="pl-3 text-brand-mint-400">📄 data_loader.py</div>
-            <div className="pl-3 text-rose-400">📄 config.yaml</div>
-            <div className="flex items-center gap-1">
-              <span className="text-amber-400">▸</span> datasets
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="text-amber-400">▸</span> checkpoints
-            </div>
-            <div className="flex items-center gap-1">
-              <span className="text-amber-400">▸</span> logs
-            </div>
-            <div className="text-slate-400">📄 requirements.txt</div>
-            <div className="text-sky-400">📄 README.md</div>
-          </div>
-        </div>
-
-        <div className="min-w-0 flex-1">
-          <div className="flex h-7 items-center gap-1 border-b border-[#2d2d2d] bg-[#2d2d2d] px-2 text-[10px]">
-            <div className="rounded-t bg-[#1e1e1e] px-2 py-1 text-brand-mint-400">train.py</div>
-            <div className="px-2 py-1 text-slate-400">config.yaml</div>
-          </div>
-          <pre className="overflow-x-auto p-4 font-mono text-[11px] leading-relaxed text-[#d4d4d4]">
-{`# Llama 3.1 8B Korean Finetune on Rebellions ATOM
-import torch
-from transformers import AutoModelForCausalLM, AutoTokenizer
-from peft import LoraConfig, get_peft_model
-import rbln_runtime as rbln
-
-device = rbln.get_device(0)
-print(f"Using device: {device}, memory: {device.memory_gb}GB")
-
-MODEL = "meta-llama/Llama-3.1-8B-Instruct"
-tokenizer = AutoTokenizer.from_pretrained(MODEL)
-model = AutoModelForCausalLM.from_pretrained(
-    MODEL,
-    torch_dtype=torch.bfloat16,
-    device_map="cuda:0",
-)
-
-lora_config = LoraConfig(
-    r=16,
-    lora_alpha=32,
-    target_modules=["q_proj", "v_proj"],
-    lora_dropout=0.05,
-)
-model = get_peft_model(model, lora_config)
-model.print_trainable_parameters()
-
-# Training loop ...`}
-          </pre>
-        </div>
-      </div>
-
-      {/* Notice band */}
-      <div className="border-t border-amber-700/40 bg-amber-900/30 px-4 py-2.5 text-[11px] text-amber-200">
-        <div className="flex items-start gap-2">
-          <AlertTriangle className="size-3.5 mt-0.5 shrink-0" />
-          <div>
-            <div className="font-semibold">Mock Preview Mode</div>
-            <p className="mt-0.5 text-amber-200/80">
-              이 영역에 실제 Code Server iframe이 들어갑니다. Kubeflow Notebook
-              Controller가 설치되어 백엔드가{" "}
-              <code className="mx-1 rounded bg-amber-900/50 px-1 font-mono text-amber-100">
-                connectMode: &quot;live&quot;
-              </code>
-              로 응답하면 자동으로 실제 IDE로 전환됩니다. UI 코드 변경 없음.
-            </p>
-          </div>
-        </div>
-      </div>
     </div>
   );
 }

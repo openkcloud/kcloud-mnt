@@ -1,7 +1,7 @@
 "use client";
 /**
  * 자원신청 티켓(VM · AI 워크스페이스 · 서비스 클러스터) — MNT-CORE 연동(포털 DB). 신청자·처리자는 서버가 토큰으로 정한다(요청에 담지 않음).
- * 티켓 관련 호출은 MSW 목업으로 폴백하지 않는다 — 실패하면 오류를 보여준다(실제 티켓과 목업 데이터가 섞이지 않게).
+ * 티켓 관련 호출은 MSW 예시 응답으로 대체하지 않는다 — 실패하면 오류를 보여준다(실제 티켓과 예시 데이터가 섞이지 않게).
  */
 import { type QueryClient, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { LOOKUP, lookupRetry, withTimeout } from "@/lib/http";

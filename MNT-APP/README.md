@@ -2,10 +2,10 @@
 
 > **정부 R&D 과제**: AI반도체 클라우드 플랫폼 구축 및 최적화 기술 개발 (IITP)
 > **작성**: 오케스트로(주) · **연동**: ETRI · 이노그리드 · KETI · 경희대
-> **상태**: v0.2.0. 실 데이터 연동 화면 28개와 임시 데이터(목업) 화면 13개가 함께 있다. 화면별 구분은 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md) 참고
+> **상태**: v0.2.0. 포털 메뉴 화면 29개가 백엔드와 연동한다. 화면별 연동 내용은 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md) 참고
 
 이종 AI반도체(GPU·NPU·PIM·HBM-PIM)를 단일 콘솔에서 관리하는 CMP(Cloud Management Platform)의 웹 UI이다.
-처음에는 UI 목업으로 시작했고, 지금은 대부분의 화면이 백엔드(MNT-CORE·IAAS·PAAS·OBS·AINB)와 연동한다.
+포털 화면은 백엔드(MNT-CORE·IAAS·PAAS·OBS·AINB)를 거쳐 상위 시스템과 연동한다.
 OpenStack(IaaS) · Kubernetes(PaaS) · Kubeflow(AI 개발환경) · Rebellions ModelZoo(마켓플레이스)를 하나의 포탈로 통합.
 
 ---
@@ -53,7 +53,7 @@ Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak
 
 ## 📊 ETRI 260615 피드백 반영 현황 (총 44건)
 
-> 목업 단계(2026년 6월)의 검토 의견 반영 기록이다. 현재 화면의 연동 상태는 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)를 본다. 아래 표의 상태(대기, 부분 반영 등)는 작성 시점 기준이다.
+> 2026년 6월 화면 설계 단계의 검토 의견 반영 기록이다. 현재 화면의 연동 상태는 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)를 본다. 아래 표의 상태(대기, 부분 반영 등)는 작성 시점 기준이다.
 
 ### 📈 진척 요약
 | 상태 | 건수 | 비율 |
@@ -73,7 +73,7 @@ Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak
 | # | 항목 | 상태 | 반영 위치 |
 |--:|---|:---:|---|
 | 1 | 일부 기능 클릭 원활치 않음 | ✅ | 전 페이지 액션·Sheet·toast 완비 |
-| 2 | 명세↔목업 지속 검토 | 🟡 | 진행 중, 정기 채널은 협의 |
+| 2 | 명세↔화면 지속 검토 | 🟡 | 진행 중, 정기 채널은 협의 |
 
 #### 2. 옵저버빌리티
 | # | 항목 | 상태 | 반영 위치 / 대기 사유 |
@@ -142,7 +142,7 @@ Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak
 | 40 | 권한 매트릭스 토글 방식 | ✅ | `/iam/roles` — Switch + 저장·되돌리기 |
 | 41 | 권한 매트릭스 추가·삭제 | ✅ | 커스텀 권한 정의 다이얼로그 |
 
-#### 9. 기타 (명세-목업 불일치)
+#### 9. 기타 (명세-화면 불일치)
 | # | 항목 | 상태 | 반영 위치 |
 |--:|---|:---:|---|
 | 42 | 워크로드 생성 화면 부재 | ✅ | `/paas/workloads` — 5종 유형 2단계 위저드 |
@@ -158,27 +158,27 @@ Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak
 | Framework | Next.js 16 (App Router · Webpack build) · React 19 · TypeScript |
 | 스타일 | Tailwind 4 · shadcn/ui (New York) · Pretendard Variable |
 | 상태·데이터 | TanStack Query v5 · Zustand · react-hook-form · zod |
-| Mock | MSW v2 (Service Worker · fixtures.ts). 배포 빌드에서는 목업 화면(통합 대시보드, 리소스 현황, 인프라 관리, 기술인벤토리 관리, 감사 로그)의 응답만 맡고, 데모 실행에서는 전체 화면의 예시 응답(`src/mocks/demo/`)을 맡는다 |
+| 예시 응답 | MSW v2 (Service Worker). 데모 실행과 로컬 개발에서 백엔드 대신 예시 응답(`src/mocks/`)을 준다 |
 | 시각화 | Recharts + 자체 viz 컴포넌트 (Sparkline · Sankey · Isometric 등) |
 | 배포 | Netlify (정적 export · Webpack chunk) |
 
 ---
 
-## 📁 페이지 인벤토리 (메뉴 화면 43개)
+## 📁 페이지 인벤토리
 
-화면별 연동 내용과 연동 백엔드는 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)에 있다. 아래에서 ●는 실 데이터 연동, ◐는 부분 연동, ○는 임시 데이터(목업)이다.
+화면별 연동 내용과 연동 백엔드는 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)에 있다.
 
 | 메뉴 | 화면(경로) |
 |---|---|
-| 개요 | ○ 통합 대시보드 `/dashboard` |
-| 옵저버빌리티 | ● 인프라 모니터링 `/monitoring`, ● 로그·이벤트 `/monitoring/logs`, ● 알람 `/monitoring/alerts`, ○ AI 모델 분석 `/monitoring/insights`, ○ 분산 트레이스 `/monitoring/traces` |
-| 클라우드 자원 | ● 자원 신청 관리 `/ticket/requests` |
-| 클라우드 자원 IaaS | ● `/iaas/` 아래 projects, instances(목록·상세), networks, routers, security-groups, keypairs, volumes, images, flavors, device-profiles, accelerator-devices. ○ providers(메뉴에 없는 옛 화면) |
-| 클라우드 자원 PaaS | ● `/paas/` 아래 clusters, workloads, services, storage, config, templates. ○ workloads/[id](메뉴에 없는 옛 화면) |
-| 서비스 마켓플레이스 | ○ `/catalog` |
-| AI 개발환경 | ● `/ai-development`(개요)와 그 아래 profiles, notebooks(목록·상세·IDE), pipelines, serving, model-insights. ◐ experiments |
-| AI 인프라 | ○ 리소스 현황 `/resource-map`, ○ 인프라 관리 `/infrastructure/servers`, ○ 기술인벤토리 관리 `/topology` |
-| 운영(관리자) | ● 메뉴 관리 `/settings/menus`. ○ `/iam/` 아래 users, roles, api-keys, audit. 시스템 설정 `/settings`는 진입 화면 |
+| 개요 | 통합 대시보드 `/dashboard` |
+| 옵저버빌리티 | 인프라 모니터링 `/monitoring`, 로그·이벤트 `/monitoring/logs`, 알람 `/monitoring/alerts` |
+| 클라우드 자원 | 자원 신청 관리 `/ticket/requests` |
+| 클라우드 자원 IaaS | `/iaas/` 아래 projects, instances(목록·상세), networks, routers, security-groups, keypairs, volumes, images, flavors, device-profiles, accelerator-devices |
+| 클라우드 자원 PaaS | `/paas/` 아래 clusters, workloads, services, storage, config, templates |
+| AI 개발환경 | `/ai-development`(개요)와 그 아래 profiles, notebooks(목록·상세·IDE), pipelines, experiments, serving, model-insights |
+| 운영(관리자) | 메뉴 관리 `/settings/menus`. 시스템 설정 `/settings`는 진입 화면 |
+
+백엔드 연동을 마치지 않은 화면은 사이드바와 주소 접근을 닫아 둔다. 대상 경로는 `src/lib/hidden-routes.ts`에서 관리하며, 연동을 마친 화면은 이 목록에서 빼면 열린다.
 
 ---
 
@@ -186,16 +186,16 @@ Keycloak(OIDC PKCE) 로그인 — `http://localhost:3000` 으로 열면 Keycloak
 
 문서는 저장소 최상위 `docs/` 폴더에 있다.
 
-- [`../docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md): 화면별 실 데이터 연동과 임시 데이터(목업) 구분(현재 상태)
-- `../docs/요구사항_정의서_mockup_반영_검토서.docx`, `.xlsx`: 초기 요구사항과 목업의 대비표(목업 단계 문서)
-- `../docs/IaaS_PaaS_기능명세서.xlsx`: 113개 기능의 대분류, API, 상태 표(목업 단계 문서)
+- [`../docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md): 화면별 연동 백엔드와 연동 내용(현재 상태)
+- `../docs/요구사항_정의서_mockup_반영_검토서.docx`, `.xlsx`: 초기 요구사항과 화면 설계의 대비표(2026년 6월 문서)
+- `../docs/IaaS_PaaS_기능명세서.xlsx`: 113개 기능의 대분류, API, 상태 표(2026년 6월 문서)
 - `../docs/generate_*.py`: 위 문서의 생성 스크립트
 
 ---
 
 ## 🗓️ 스프린트 히스토리
 
-목업 단계(2026년 6월)의 작업 기록이다.
+2026년 6월 화면 설계 단계의 작업 기록이다.
 
 | 스프린트 | 커밋 | 반영 |
 |---|---|---|
