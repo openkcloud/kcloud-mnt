@@ -8,8 +8,8 @@
 #         CREATE EXTENSION pgcrypto; 를 실행해 둔다.
 #
 # 순서는 tests/run_tests.sh 와 같다. 새 SQL 파일을 추가하면 아래 목록과 tests/run_tests.sh 에 함께 넣는다.
-# 목록에 없는 paas_project_cluster.sql · menu_accelerator.sql · menu_keypair_admin.sql 은 이미 운영 중인 DB 에
-# 뒤늦게 넣던 보완분이다. 내용이 ddl.sql · seed.sql 에 들어 있어 새 DB 에는 적용하지 않아도 된다.
+# 목록에 없는 paas_project_cluster.sql · menu_accelerator.sql · menu_keypair_admin.sql · menu_unconnected_remove.sql 은
+# 이미 운영 중인 DB 에 뒤늦게 넣던 보완분이다. 내용이 ddl.sql · seed.sql 에 들어 있어 새 DB 에는 적용하지 않아도 된다.
 set -euo pipefail
 cd "$(dirname "$0")"
 

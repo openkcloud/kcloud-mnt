@@ -10,18 +10,18 @@ BEGIN;
 
 -- ── 0) 공통코드 ──────────────────────────────────────────────────
 INSERT INTO cmn_code_group (group_code, name, description) VALUES
-    ('TKT_STATUS',      '자원신청 상태', '자원 요청 워크플로우 상태 (목업 RequestStatus)'),
+    ('TKT_STATUS',      '자원신청 상태', '자원 요청 워크플로우 상태 (RequestStatus)'),
     ('TKT_TYPE',        '자원신청 유형', '신청 대상 자원 유형'),
     ('IAM_USER_STATUS', '계정 상태',     '포털 계정 상태');
 
 -- attr1 = 화면 배지 톤 (프론트 Badge variant 매핑용)
 INSERT INTO cmn_code (group_code, code, name, sort_order, attr1) VALUES
-    -- 자원신청 상태 (목업: pending | provisioning | completed | rejected)
+    -- 자원신청 상태 (pending | provisioning | completed | rejected)
     ('TKT_STATUS',      'pending',      '승인 대기',      10, 'warning'),
     ('TKT_STATUS',      'provisioning', '프로비저닝 중',  20, 'info'),
     ('TKT_STATUS',      'completed',    '완료',           30, 'success'),
     ('TKT_STATUS',      'rejected',     '반려',           40, 'destructive'),
-    -- 자원신청 유형 (목업: vm | cluster)
+    -- 자원신청 유형 (vm | cluster)
     ('TKT_TYPE',        'vm',           '가상서버',       10, NULL),
     ('TKT_TYPE',        'cluster',      '클러스터',       20, NULL),
     -- 계정 상태
@@ -34,7 +34,7 @@ INSERT INTO iam_role (code, name, description) VALUES
     ('admin', '관리자', '플랫폼 운영자 — 인프라 현황·서비스 구성·IAM'),
     ('user',  '사용자', 'AI 서비스 개발자 — 자원 신청·활용');
 
--- ── 2) 사용자 (목업 계정) ────────────────────────────────────────
+-- ── 2) 사용자 (기본 계정) ────────────────────────────────────────
 INSERT INTO iam_user (username, password_hash, name, org) VALUES
     ('admin',   crypt('admin',   gen_salt('bf')), '포털 관리자', 'ETRI'),
     ('user',    crypt('user',    gen_salt('bf')), '포털 사용자', '오케스트로'),
@@ -55,9 +55,7 @@ INSERT INTO mnu_menu (menu_type, code, label, sort_order) VALUES
     ('section', 'sec.overview',      '개요',                       10),
     ('section', 'sec.observability', '옵저버빌리티',               20),
     ('section', 'sec.cloud',         '클라우드 자원',              30),
-    ('section', 'sec.marketplace',   '서비스 마켓플레이스',        40),
     ('section', 'sec.aidev',         'AI 개발환경',                60),
-    ('section', 'sec.aiinfra',       'AI 인프라',                  70),
     ('section', 'sec.ops',           '운영',                       80);
 
 -- ── 4) 메뉴: 섹션 하위 ───────────────────────────────────────────
@@ -68,24 +66,15 @@ FROM (VALUES
     ('sec.overview',      'dashboard',          '통합 대시보드',        '/dashboard',              'LayoutDashboard', 10),
     -- 옵저버빌리티
     ('sec.observability', 'obs.monitoring',     '인프라 모니터링',      '/monitoring',             'Activity',        10),
-    ('sec.observability', 'obs.insights',       'AI 모델 분석',         '/monitoring/insights',    'Sparkles',        20),
-    ('sec.observability', 'obs.traces',         '분산 트레이스',        '/monitoring/traces',      'GitBranch',       30),
     ('sec.observability', 'obs.logs',           '로그·이벤트',          '/monitoring/logs',        'ScrollText',      40),
     ('sec.observability', 'obs.alerts',         '알람',                 '/monitoring/alerts',      'Bell',            50),
     -- 클라우드 자원 (ticket 라벨은 역할별 오버라이드: 사용자=자원 요청 관리 / 관리자=자원 신청 관리)
     ('sec.cloud',         'cloud.ticket',       '자원 요청 관리',       '/ticket/requests',        'ClipboardList',   10),
     ('sec.cloud',         'cloud.iaas',         'IaaS (OpenStack)',     '/iaas',                   'Server',          20),
     ('sec.cloud',         'cloud.paas',         'PaaS (Kubernetes)',    '/paas',                   'Boxes',           30),
-    -- 서비스 마켓플레이스
-    ('sec.marketplace',   'market.catalog',     '서비스 마켓플레이스',  '/catalog',                'ShoppingBag',     10),
     -- AI 개발환경
     ('sec.aidev',         'aidev.notebook',     'AI 노트북',            '/ai-development',         'BrainCircuit',    10),
-    -- AI 인프라
-    ('sec.aiinfra',       'aiinfra.resourcemap','리소스 현황',          '/resource-map',           'Database',        10),
-    ('sec.aiinfra',       'aiinfra.infra',      '인프라 관리',          '/infrastructure/servers', 'Server',          20),
-    ('sec.aiinfra',       'aiinfra.topology',   '기술인벤토리 관리',    '/topology',               'Layers',          30),
     -- 운영
-    ('sec.ops',           'ops.iam',            'IAM·접근제어',         '/iam',                    'ShieldCheck',     10),
     ('sec.ops',           'ops.settings',       '시스템 설정',          '/settings',               'Settings',        20)
 ) AS v(parent, code, label, path, icon, ord)
 JOIN mnu_menu p ON p.code = v.parent;
@@ -119,31 +108,22 @@ FROM (VALUES
     ('aidev.notebook', 'aidev.training',  '학습',             '/ai-development/pipelines',      'BrainCircuit', 30),
     ('aidev.notebook', 'aidev.serving',   '모델 배포',        '/ai-development/serving',        'BrainCircuit', 40),
     ('aidev.notebook', 'aidev.perf',      '성능 분석',        '/ai-development/model-insights', 'BrainCircuit', 50),
-    -- IAM 하위
-    ('ops.iam',        'iam.users',       '사용자',           '/iam/users',              'ShieldCheck',  10),
-    ('ops.iam',        'iam.roles',       '역할·권한',        '/iam/roles',              'ShieldCheck',  20),
-    ('ops.iam',        'iam.apikeys',     'API Key',          '/iam/api-keys',           'ShieldCheck',  30),
-    ('ops.iam',        'iam.audit',       '감사 로그',        '/iam/audit',              'ShieldCheck',  40),
     -- 시스템 설정 하위
     ('ops.settings',   'settings.menus',  '메뉴 관리',        '/settings/menus',         'Settings',     10)
 ) AS v(parent, code, label, path, icon, ord)
 JOIN mnu_menu p ON p.code = v.parent;
 
 -- ── 6) 역할-메뉴 매핑: 사용자 ────────────────────────────────────
--- 섹션 순서: 개요 → 클라우드 자원 → 마켓 → AI 개발환경 → 옵저버빌리티 → AI 인프라
+-- 섹션 순서: 개요 → 클라우드 자원 → AI 개발환경 → 옵저버빌리티
 INSERT INTO mnu_role_menu (role_id, menu_id, sort_order, label_override)
 SELECT r.id, m.id, v.ord, v.label_ov
 FROM (VALUES
     ('user', 'sec.overview',      10,   NULL::varchar),
     ('user', 'sec.cloud',         20,   NULL),
-    ('user', 'sec.marketplace',   30,   NULL),
     ('user', 'sec.aidev',         40,   NULL),
     ('user', 'sec.observability', 50,   NULL),
-    ('user', 'sec.aiinfra',       60,   NULL),
     ('user', 'dashboard',         NULL, NULL),
     ('user', 'obs.monitoring',    NULL, NULL),
-    ('user', 'obs.insights',      NULL, NULL),
-    ('user', 'obs.traces',        NULL, NULL),
     ('user', 'obs.logs',          NULL, NULL),
     ('user', 'obs.alerts',        NULL, NULL),
     ('user', 'cloud.ticket',      NULL, NULL),          -- 기본 라벨 '자원 요청 관리'
@@ -160,22 +140,18 @@ FROM (VALUES
     ('user', 'paas.services',     NULL, NULL),
     ('user', 'paas.storage',      NULL, NULL),
     ('user', 'paas.config',       NULL, NULL),
-    ('user', 'market.catalog',    NULL, NULL),
     ('user', 'aidev.notebook',    NULL, NULL),
     ('user', 'aidev.workspace',   NULL, NULL),
     ('user', 'aidev.env',         NULL, NULL),
     ('user', 'aidev.training',    NULL, NULL),
     ('user', 'aidev.serving',     NULL, NULL),
-    ('user', 'aidev.perf',        NULL, NULL),
-    ('user', 'aiinfra.resourcemap', NULL, NULL),
-    ('user', 'aiinfra.infra',     NULL, NULL),
-    ('user', 'aiinfra.topology',  NULL, NULL)
+    ('user', 'aidev.perf',        NULL, NULL)
 ) AS v(role, code, ord, label_ov)
 JOIN iam_role r ON r.code = v.role
 JOIN mnu_menu m ON m.code = v.code;
 
 -- ── 7) 역할-메뉴 매핑: 관리자 ────────────────────────────────────
--- 섹션 순서: 개요 → 옵저버빌리티 → 클라우드 자원(전체) → 마켓 → AI 개발환경 → AI 인프라 → 운영
+-- 섹션 순서: 개요 → 옵저버빌리티 → 클라우드 자원(전체) → AI 개발환경 → 운영
 -- 관리자 = IaaS/PaaS 전체 자원. 사용자는 부분집합(라우터·이미지 제외). ticket 라벨 '자원 신청 관리'.
 INSERT INTO mnu_role_menu (role_id, menu_id, sort_order, label_override)
 SELECT r.id, m.id, v.ord, v.label_ov
@@ -183,14 +159,10 @@ FROM (VALUES
     ('admin', 'sec.overview',      10,   NULL::varchar),
     ('admin', 'sec.observability', 20,   NULL),
     ('admin', 'sec.cloud',         30,   NULL),
-    ('admin', 'sec.marketplace',   40,   NULL),
     ('admin', 'sec.aidev',         60,   NULL),
-    ('admin', 'sec.aiinfra',       70,   NULL),
     ('admin', 'sec.ops',           80,   NULL),
     ('admin', 'dashboard',         NULL, NULL),
     ('admin', 'obs.monitoring',    NULL, NULL),
-    ('admin', 'obs.insights',      NULL, NULL),
-    ('admin', 'obs.traces',        NULL, NULL),
     ('admin', 'obs.logs',          NULL, NULL),
     ('admin', 'obs.alerts',        NULL, NULL),
     ('admin', 'cloud.ticket',      NULL, '자원 신청 관리'),
@@ -214,21 +186,12 @@ FROM (VALUES
     ('admin', 'paas.storage',      NULL, NULL),
     ('admin', 'paas.config',       NULL, NULL),
     ('admin', 'paas.templates',    NULL, NULL),
-    ('admin', 'market.catalog',    NULL, NULL),
     ('admin', 'aidev.notebook',    NULL, NULL),
     ('admin', 'aidev.workspace',   NULL, NULL),
     ('admin', 'aidev.env',         NULL, NULL),
     ('admin', 'aidev.training',    NULL, NULL),
     ('admin', 'aidev.serving',     NULL, NULL),
     ('admin', 'aidev.perf',        NULL, NULL),
-    ('admin', 'aiinfra.resourcemap', NULL, NULL),
-    ('admin', 'aiinfra.infra',     NULL, NULL),
-    ('admin', 'aiinfra.topology',  NULL, NULL),
-    ('admin', 'ops.iam',           NULL, NULL),
-    ('admin', 'iam.users',         NULL, NULL),
-    ('admin', 'iam.roles',         NULL, NULL),
-    ('admin', 'iam.apikeys',       NULL, NULL),
-    ('admin', 'iam.audit',         NULL, NULL),
     ('admin', 'ops.settings',      NULL, NULL),
     ('admin', 'settings.menus',    NULL, NULL)
 ) AS v(role, code, ord, label_ov)

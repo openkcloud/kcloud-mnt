@@ -45,7 +45,7 @@ CREATE TABLE cmn_code (
 COMMENT ON TABLE cmn_code IS '공통코드 상세. 상태·유형 등 업무 코드의 값과 표시명';
 
 -- ── 역할 (권한 그룹) ──────────────────────────────────────────────
--- 목업 기준 admin/user 2종. IAM 화면의 역할 추가에 대비해 테이블로 관리.
+-- 기본 역할은 admin/user 2종. IAM 화면의 역할 추가에 대비해 테이블로 관리.
 CREATE TABLE iam_role (
     id          BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     code        VARCHAR(50)  NOT NULL UNIQUE,     -- 'admin' | 'user' (로직 참조용 안정 키)
@@ -72,7 +72,7 @@ CREATE TABLE iam_user (
 COMMENT ON TABLE iam_user IS '포털 계정. Keycloak 도입 후에는 sub 매핑 테이블로 확장';
 
 -- ── 사용자-역할 매핑 (M:N) ───────────────────────────────────────
--- 목업은 1인 1역할이지만 역할 확장을 고려해 M:N.
+-- 현재는 1인 1역할이지만 역할 확장을 고려해 M:N.
 CREATE TABLE iam_user_role (
     user_id    BIGINT NOT NULL REFERENCES iam_user(id) ON DELETE CASCADE,
     role_id    BIGINT NOT NULL REFERENCES iam_role(id) ON DELETE CASCADE,
@@ -144,7 +144,7 @@ CREATE INDEX idx_mnu_menu_parent ON mnu_menu (parent_id);
 COMMENT ON TABLE mnu_menu IS 'LNB 메뉴 원장(계층형). 역할별 노출·순서·라벨은 mnu_role_menu 가 결정';
 
 -- ── 역할-메뉴 매핑 ───────────────────────────────────────────────
--- 목업의 역할별 차이를 그대로 표현한다:
+-- 역할별 차이를 다음과 같이 표현한다:
 --   · 노출 여부   = 행 존재 여부 (사용자/관리자 메뉴 구성이 다름)
 --   · 역할별 순서 = sort_order   (섹션 순서가 역할마다 다름: 사용자는 자원 우선, 관리자는 옵저버빌리티 우선)
 --   · 역할별 라벨 = label_override (/ticket/requests: 사용자 "자원 요청 관리" / 관리자 "자원 신청 관리")
