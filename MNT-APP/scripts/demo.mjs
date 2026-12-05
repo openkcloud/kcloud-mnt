@@ -14,7 +14,7 @@ const env = {
   ...process.env,
   NEXT_PUBLIC_DEMO_MODE: "true",
   NEXT_PUBLIC_MSW_ENABLED: "true",
-  // 백엔드 주소는 same-origin("") — 요청이 브라우저 밖으로 나가기 전에 목업 서비스워커(MSW)가 예시 응답을 준다
+  // 백엔드 주소는 same-origin("") — 요청이 브라우저 밖으로 나가기 전에 서비스워커(MSW)가 예시 응답을 준다
   NEXT_PUBLIC_CORE_API: "",
   NEXT_PUBLIC_IAAS_API: "",
   NEXT_PUBLIC_PAAS_API: "",

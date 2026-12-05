@@ -1243,7 +1243,7 @@ export const resourceRequests: ResourceRequest[] = [
     acceleratorKind: "GPU",
     acceleratorCount: 2,
   },
-  // 생성 중 — 목업 핸들러가 단계 진행을 시뮬레이션
+  // 생성 중 — MSW 핸들러가 단계 진행을 시뮬레이션
   {
     id: "req-006", type: "vm", status: "provisioning",
     requestedBy: "u-005", requestedByName: "이준호", requestedAt: "2026-09-18T08:00:00Z",

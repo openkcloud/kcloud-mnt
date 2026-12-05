@@ -245,7 +245,7 @@ export interface Tenant {
   usedDiskGb?: number;
   members: number;
   createdAt: string;
-  enabled?: boolean; // OpenStack Keystone 프로젝트 활성 여부 (목업엔 없을 수 있음)
+  enabled?: boolean; // OpenStack Keystone 프로젝트 활성 여부 (예시 데이터에는 없을 수 있음)
 }
 
 export interface VM {

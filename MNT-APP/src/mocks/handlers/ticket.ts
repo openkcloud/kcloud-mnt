@@ -5,14 +5,14 @@ import type { ProvisionSpec, ProvisionStep, ResourceRequest } from "@/lib/types"
 // ── 프로비저닝 시뮬레이션 ─────────────────────────────────────────
 // 실제: Temporal 워크플로가 Nova 생성 요청 후 서버 task_state(scheduling → networking →
 //       block_device_mapping → spawning)와 vm_state 를 폴링해 tkt_provision_step 을 갱신.
-// 목업: 승인 시각 기준 경과 시간으로 세부 단계 진행을 계산한다.
+// 예시 응답: 승인 시각 기준 경과 시간으로 세부 단계 진행을 계산한다.
 const APPROVED_MS = 1500; // 승인 → 워크플로 시작까지
 const SUB_MS = 900;       // 세부 단계당 소요
 
 type Sub = { code: string; value: string };
 type StepDef = { code: string; subs: Sub[]; skipped?: boolean };
 
-// cmn_code 목업 — 단계(TKT_PROVISION_STEP_IAAS)·상세 단계(TKT_PROVISION_SUBSTEP_IAAS) 이름은 코드 테이블에서 조인
+// cmn_code 예시 — 단계(TKT_PROVISION_STEP_IAAS)·상세 단계(TKT_PROVISION_SUBSTEP_IAAS) 이름은 코드 테이블에서 조인
 const STEP_TITLE: Record<string, string> = {
   create_server: "가상머신 생성",
   attach_network: "네트워크 연결",
@@ -207,7 +207,7 @@ function vmNameTaken(projectId: string, name: string) {
 }
 
 // Static IP 사용 여부 — 실제: Neutron GET /v2.0/ports?network_id=…&fixed_ips=ip_address=…
-// 목업: 게이트웨이(.1) + 다른 티켓이 쓰는(완료 결과 · 진행 중 지정) 고정 IP
+// 예시 응답: 게이트웨이(.1) + 다른 티켓이 쓰는(완료 결과 · 진행 중 지정) 고정 IP
 function ipInUse(networkId: string, ip: string, exceptId?: string) {
   const net = provNetworks.find((n) => n.id === networkId);
   if (net && ip === net.cidr.split("/")[0].replace(/\d+$/, "1")) return "게이트웨이 주소입니다.";
@@ -217,10 +217,10 @@ function ipInUse(networkId: string, ip: string, exceptId?: string) {
   return used ? "이미 사용 중인 IP입니다." : null;
 }
 
-// 화면은 사용자를 username 으로 보낸다 (CORE API 와 동일) — 목업 데이터는 u-00x id 기준
+// 화면은 사용자를 username 으로 보낸다 (CORE API 와 동일) — 예시 데이터는 u-00x id 기준
 const userIdOf = (username: string | null) => portalUsers.find((u) => u.username === username)?.id;
 
-// 실연동 API 와 경로가 겹치는 목업 — 배포(게이트웨이) 빌드처럼 실제 백엔드를 상대경로로 부를 때는 handlers.ts 에서 뺀다
+// 실연동 API 와 경로가 겹치는 핸들러 — 배포(게이트웨이) 빌드처럼 실제 백엔드를 상대경로로 부를 때는 handlers.ts 에서 뺀다
 export const ticketCoreOverlapHandlers = [
   http.get("/api/core/orgs", async () => {
     await delay(80);
@@ -343,7 +343,7 @@ export const ticketHandlers = [
     const items = sync(req);
     return HttpResponse.json({ status: req.status, attempt: attempts[req.id] ?? 1, errorMessage: req.errorMessage, result: req.result, items });
   }),
-  // 실패 티켓 재시도 — 실패한 큰 단계부터 다시 진행 (목업은 재시도 시 성공)
+  // 실패 티켓 재시도 — 실패한 큰 단계부터 다시 진행 (예시 응답은 재시도 시 성공)
   http.post("/api/ticket/requests/:id/retry", async ({ params }) => {
     await delay(300);
     const req = resourceRequests.find((r) => r.id === params.id);

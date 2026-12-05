@@ -121,7 +121,7 @@
 | `lib/types.ts` | `ResourceRequest` 클러스터 필드(`templateId·templateName·kubeVersion·masterCount·masterFlavorId·nodeCount·flavorId·namespace·networkType` 등), 클러스터 `ProvisionSpec` |
 | `lib/iaas-api.ts` | `useProjectFlavors(projectId)` — VM·클러스터 공용 |
 | `lib/ticket-api.ts` | `useClusterNameCheck`, `useCreateClusterTicket`, `useProvisionClusterTicket` |
-| `components/resource-request-wizard.tsx` | `ClusterRequestForm` 목업 → 실연동(프로젝트·이름 확인 0.4초·템플릿 카드·Control Plane/Worker 플레이버·가속기 비활성+사유·희망 네트워크·용도). `VmRequestForm` 플레이버 → `useProjectFlavors(project)` |
+| `components/resource-request-wizard.tsx` | `ClusterRequestForm` 고정 양식 → 실연동(프로젝트·이름 확인 0.4초·템플릿 카드·Control Plane/Worker 플레이버·가속기 비활성+사유·희망 네트워크·용도). `VmRequestForm` 플레이버 → `useProjectFlavors(project)` |
 | `app/(portal)/ticket/requests/page.tsx` | `cluster` 분기: 목록 스펙, 상세, 프로비저닝 설정(망 → `useNetwork` 의 서브넷, DHCP 꺼짐 비활성+사유, 노드·플레이버·가속기 조정, '노드가 OpenStack API 에 닿는 망이어야 합니다' 안내), `provision()`, 진행 팝업 3방향 분기(제목 `clusterName`, 완료 카드 → `/paas/clusters`, 재시도) |
 
 확인: `npx tsc --noEmit`, 바뀐 파일 `eslint`(프론트 시험 없음, `ignoreBuildErrors: true` 라 빌드로는 타입 오류를 못 잡는다).

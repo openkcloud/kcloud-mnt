@@ -1,6 +1,6 @@
 # Mac Mini 로컬 환경 이관 가이드
 
-> **안내(2026-12-03)**: 목업 단계에 쓴 개발 PC 이관 기록이다. 폴더 구조와 배포 설명은 작성 시점 기준이다. 현재 상태는 최상위 [`README.md`](../README.md)와 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)를 본다.
+> **안내(2026-12-03)**: 화면 설계 단계에 쓴 개발 PC 이관 기록이다. 폴더 구조와 배포 설명은 작성 시점 기준이다. 현재 상태는 최상위 [`README.md`](../README.md)와 [`docs/화면별_연동_현황.md`](../docs/화면별_연동_현황.md)를 본다.
 
 > Windows(`C:\Users\YUN\projects\openkcloud-cmp`)에서 개발하던 프로젝트를
 > Mac Mini 로컬로 옮기는 절차. GitHub 저장소가 이관 매개체다.
@@ -110,7 +110,7 @@ Windows용 `deploy.bat`은 사용 안 함 (macOS는 `deploy.sh` 사용).
 
 ```
 Google Drive/내 드라이브/정부R&D과제(수행)/★16-2. AI반도체 클라우드 플랫폼 구축 및 최적화 기술 개발/
-  10. 목업자료/ETRI 피드백 자료/
+  (하위) ETRI 피드백 자료/
 ```
 
 ### Mac에서 Google Drive Desktop 설치

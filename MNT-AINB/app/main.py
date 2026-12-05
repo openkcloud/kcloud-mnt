@@ -7,7 +7,7 @@ MNT-AINB — AI 노트북(Kubeflow) 중개 백엔드 (기존 cmp-backend 를 포
   - 노트북 IDE 프록시는 /notebook/{ns}/{name}/... (게이트웨이에 경로 하나 더 필요).
   - TEMPORAL_API_BASE 가 있으면 Temporal 워커(AI 워크스페이스 프로비저닝 작업, 큐 okc-ainb)도 함께 시작.
 
-목업 프론트(src/lib/notebook-api.ts) 주석에 명세된 인터페이스 구현:
+프론트(src/lib/notebook-api.ts) 주석에 명세된 인터페이스 구현:
   GET    /api/v1/notebooks                # 목록 (KFNotebook 호환 형태)
   POST   /api/v1/notebooks                # Notebook CRD 생성
   GET    /api/v1/notebooks/{name}         # 상세

@@ -2,7 +2,7 @@
  * 화면(lib/iaas-api.ts)이 부르는 GET /api/iaas/* 를 실제 백엔드(MNT-IAAS/app/routers)와 같은 모양으로 돌려준다.
  * 예시 데이터와 계산은 iaas-data.ts 에 있다. 생성·변경·삭제는 index.ts 의 공통 응답(403 DEMO_READONLY)이 받는다.
  * 백엔드처럼 사용자 역할이면 소속 프로젝트 자원만(공개 이미지·공유망·외부망은 함께) 보이고, 관리자 전용 조회는 403 이다.
- * 기존 목업 화면이 쓰는 centers·zones·pools·networks-base·instances 는 다루지 않는다(mocks/handlers/iaas.ts 그대로). */
+ * centers·zones·pools·networks-base·instances 는 다루지 않는다(mocks/handlers/iaas.ts 그대로). */
 import { http, HttpResponse, delay, type HttpHandler, type JsonBodyType } from "msw";
 import { DEMO_PROJECTS, currentDemoUser, isDemoAdmin, items, notFound, projectIdsOf, type DemoProject } from "./shared";
 import {
