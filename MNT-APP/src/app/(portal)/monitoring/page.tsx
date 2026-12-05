@@ -43,19 +43,7 @@ import {
 } from "@/lib/obs-api";
 
 
-// 가속기 3종 공통 지표 — 공통 6종 + 파생 2종
-const COMMON_METRICS = [
-  { name: "온도", unit: "℃", rngd: "54", atom: "47", l40s: "63", note: "임계 85" },
-  { name: "전력", unit: "W", rngd: "118.6", atom: "61.2", l40s: "242.8", note: "실시간" },
-  { name: "사용률", unit: "%", rngd: "48", atom: "39", l40s: "71", note: "카드 사용률" },
-  { name: "메모리 사용량", unit: "", rngd: "22.6 GB", atom: "7.8 GB", l40s: "28.4 GiB", note: "총량 대비" },
-  { name: "메모리 총량", unit: "", rngd: "51.0 GB", atom: "16.9 GB", l40s: "46.1 GiB", note: "장치 탑재 용량" },
-  { name: "health", unit: "", rngd: "1 정상", atom: "1 정상", l40s: "1 정상", note: "1 = 정상" },
-  { name: "전력 모드 / 캡", unit: "", rngd: "— · 미캡", atom: "— · 미캡", l40s: "P0 · 미캡", note: "P0~P15 · 캡 상태" },
-  { name: "Throttling", unit: "", rngd: "정상", atom: "정상", l40s: "정상", note: "쓰로틀 장치 · 원인" },
-];
-
-// MNT-OBS 가속기 공통 지표 응답(벤더별)을 표 8행으로 변환. 데이터 없으면 목업 폴백.
+// MNT-OBS 가속기 공통 지표 응답(벤더별)을 표 8행(공통 6종 + 파생 2종)으로 변환. 응답이 없으면 값 칸을 「—」로 둔다.
 // 가속기 공통지표 각 행의 원천 필드 (모두 /clusters/{c}/nodes/{n}/accelerators)
 const ACCEL_FIELD: Record<string, string> = {
   "온도": "temperature_celsius",
@@ -84,9 +72,8 @@ function fmtN(x: number | null | undefined, digits: number) {
   return x == null ? "—" : x.toFixed(digits);
 }
 function buildAccelRows(v?: Record<string, VendorMetrics>) {
-  if (!v) return COMMON_METRICS;
   const cell = (vendor: string, fn: (m: VendorMetrics) => string) => {
-    const m = v[vendor];
+    const m = v?.[vendor];
     return m ? fn(m) : "—";
   };
   const defs: { name: string; unit: string; note: string; get: (m: VendorMetrics) => string }[] = [
@@ -445,10 +432,10 @@ function StatusTag({ connected, api, issue }: { connected?: boolean; api?: strin
           ? "border-brand-mint-200 bg-brand-mint-50 text-brand-mint-700"
           : "border-border bg-muted text-muted-foreground",
       )}
-      title={api ? undefined : connected ? "실 API 연동됨" : "목업 (연동 예정)"}
+      title={api ? undefined : connected ? "실 API 연동됨" : "응답 없음"}
     >
       <span className={cn("size-1.5 rounded-full", connected ? "bg-brand-mint-500" : "bg-muted-foreground/40")} />
-      {connected ? "연동" : "목업"}
+      {connected ? "연동" : "응답 없음"}
     </span>
   );
   if (!api && !issue) return badge;
@@ -456,7 +443,7 @@ function StatusTag({ connected, api, issue }: { connected?: boolean; api?: strin
     <Tooltip>
       <TooltipTrigger asChild>{badge}</TooltipTrigger>
       <TooltipContent className="max-w-sm whitespace-pre-line border border-border bg-popover text-[11px] text-popover-foreground shadow-md">
-        <span className="font-medium text-muted-foreground">{connected ? "연동됨 · 데이터 원천" : "목업 · 연동 예정"}</span>
+        <span className="font-medium text-muted-foreground">{connected ? "연동됨 · 데이터 원천" : "응답 없음 · 데이터 원천"}</span>
         {api && (<><br /><span className="font-mono">{api}</span></>)}
         {!connected && issue && (
           <>

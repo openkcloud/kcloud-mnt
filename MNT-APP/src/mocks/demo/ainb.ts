@@ -2,7 +2,7 @@
  * 조회(GET)만 답한다. 생성·변경·삭제는 index.ts 의 공통 응답(403 DEMO_READONLY)으로 넘어간다.
  *   예외 — 세션(auth/login·logout·me)과 LLM 대화(metrics/llm/chat): 바뀌는 것이 없어 정해 둔 답을 돌려준다.
  * 데이터는 ainb-fixtures.ts 에 있고, 화면이 3초마다 다시 받는 실측 값(노트북 CPU·가속기 상태)만 요청할 때마다 조금씩 바꾼다.
- * 개발환경(IDE)은 실제 Jupyter·code-server 가 없으므로 connectMode "mock" 으로 답해 화면의 자체 미리보기를 보여 준다. */
+ * 개발환경(IDE)은 실제 Jupyter·code-server 가 없으므로 접속 주소 없이(connectMode "mock") 답해 화면이 연결 안내를 표시한다. */
 import { http, HttpResponse, delay, type HttpHandler, type JsonBodyType } from "msw";
 import type { AinbClusters } from "@/lib/ainb-api";
 import type { NotebookResource } from "@/lib/notebook-api";
