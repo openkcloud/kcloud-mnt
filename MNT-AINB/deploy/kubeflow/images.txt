@@ -5,7 +5,8 @@
 docker.io/kubeflowkatib/katib-controller:v0.17.0	33.4MB
 docker.io/kubeflowkatib/katib-db-manager:v0.17.0	11.2MB
 docker.io/kubeflowkatib/katib-ui:v0.17.0	51.1MB
-docker.io/minio/minio:RELEASE.2019-08-14T20-37-41Z	24MB	# ⚠ 인터넷 저장소에서 삭제됨 — etri-bundle/images/ 의 tar로 반드시 반입
+docker.io/bitnamilegacy/minio:2024.12.18	-	# 2026-12-17 교체: minio/minio 저장소가 Docker Hub에서 삭제됨. 바이너리만 쓰고 옛 계정 변수(MINIO_ACCESS_KEY)와 ROOT 변수를 같이 줌
+docker.io/library/busybox:1.36	-	# MySQL·MinIO 데이터 폴더 권한 준비(initContainer) — 블록 볼륨(cinder 등)은 root 소유+lost+found
 gcr.io/ml-pipeline/mysql:8.0.26	151MB
 gcr.io/ml-pipeline/workflow-controller:v3.4.17-license-compliance	36.2MB
 gcr.io/tfx-oss-public/ml_metadata_store_server:1.14.0	70.7MB
