@@ -1547,6 +1547,15 @@ spec:
         app: minio
         application-crd-id: kubeflow-pipelines
     spec:
+      initContainers:
+      - name: prepare-data-dir
+        image: docker.io/library/busybox:1.36
+        command: ["sh", "-c", "mkdir -p /v/minio && chown 1000:0 /v/minio && chmod 0770 /v/minio"]
+        securityContext:
+          runAsUser: 0
+        volumeMounts:
+        - mountPath: /v
+          name: data
       containers:
       - args:
         - server
@@ -1562,7 +1571,19 @@ spec:
             secretKeyRef:
               key: secretkey
               name: mlpipeline-minio-artifact
-        image: docker.io/minio/minio:RELEASE.2019-08-14T20-37-41Z
+        - name: MINIO_ROOT_USER
+          valueFrom:
+            secretKeyRef:
+              key: accesskey
+              name: mlpipeline-minio-artifact
+        - name: MINIO_ROOT_PASSWORD
+          valueFrom:
+            secretKeyRef:
+              key: secretkey
+              name: mlpipeline-minio-artifact
+        image: docker.io/bitnamilegacy/minio:2024.12.18
+        command:
+        - /opt/bitnami/minio/bin/minio
         name: minio
         ports:
         - containerPort: 9000
@@ -2103,6 +2124,15 @@ spec:
         app: mysql
         application-crd-id: kubeflow-pipelines
     spec:
+      initContainers:
+      - name: prepare-data-dir
+        image: docker.io/library/busybox:1.36
+        command: ["sh", "-c", "mkdir -p /v/mysql && chown 1000:0 /v/mysql && chmod 0770 /v/mysql"]
+        securityContext:
+          runAsUser: 0
+        volumeMounts:
+        - mountPath: /v
+          name: mysql-persistent-storage
       containers:
       - args:
         - --datadir
@@ -2134,6 +2164,7 @@ spec:
         volumeMounts:
         - mountPath: /var/lib/mysql
           name: mysql-persistent-storage
+          subPath: mysql
       serviceAccountName: mysql
       volumes:
       - name: mysql-persistent-storage
