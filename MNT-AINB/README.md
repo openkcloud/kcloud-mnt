@@ -7,7 +7,7 @@
 | 외부 경로 | `/api/ainb/*`(게이트웨이 접두어를 그대로 서빙) · 노트북 IDE 프록시 `/notebook/{ns}/{name}/*` |
 | 대상 | 서비스 클러스터의 Kubeflow — Notebook·Profile 컨트롤러, Pipelines(Argo), Katib, KServe. PaaS 모드에서는 MNT-PAAS 클러스터 여러 개(아래 '서비스 클러스터 연결') |
 | 상태 저장 | 없음 — 쿠버네티스 자원을 실시간으로 조회합니다. 신청·승인은 포털 자원신청(MNT-CORE `tkt_request`, type `ai-workspace`)에서 관리합니다. PaaS 모드의 클러스터 접속 정보만 Secret에 보관합니다 |
-| 인증 | 자체 계정 없음. `POST /api/ainb/auth/login`이 Keycloak 토큰(Bearer)을 MNT-CORE `/api/core/auth/me`로 확인한 뒤 IDE 프록시용 세션 쿠키(`okc_session`)만 발급합니다 |
+| 인증 | 자체 계정 없음. `POST /api/ainb/auth/login`이 Keycloak 토큰(Bearer)을 MNT-CORE `/api/core/auth/me`로 확인한 뒤 세션 쿠키(`okc_session`)를 발급합니다. `/api/ainb/*`는 세션 쿠키 또는 Keycloak 토큰(Bearer, MNT-CORE 확인·30초 캐시)이 있어야 응답합니다(로그인 경로 `/auth/*` 제외). 추론 호출 `POST /serving/{name}/predict`·`/metrics/llm/chat`은 노트북 예제 코드에서 쓰므로 기본으로 열어 두며 `AINB_AUTH_PUBLIC_INFER=off`로 막을 수 있습니다. `AINB_AUTH=off`는 개발 PC 전용입니다 |
 | 프로비저닝 | Temporal 작업 워커(큐 `okc-ainb`) — 워크플로 `AiWorkspaceProvision`(MNT-CORE)이 호출합니다 |
 
 ## 실행 (로컬)
@@ -51,9 +51,9 @@ KUBECONFIG=<서비스 클러스터> VALUES=deploy/kubeflow/values.env \
   deploy/kubeflow/install.sh crd notebook profile kfp katib certmanager kserve verify   # okcai 단계는 사용하지 않습니다(포털 차트로 배포)
 ```
 - 이미지 목록은 `deploy/kubeflow/images.txt`(필수 약 12GB)입니다. 이미지 수신이 불안정한 경우 Harbor로 옮긴 뒤 매니페스트의 image 항목을 변경해 주시기 바랍니다.
-- `furiosa.ai/rngd`는 서비스 클러스터에 Furiosa device plugin이 설치되어야 노출되며, 설치 후 `ACCEL_RESOURCE`로 지정합니다.
+- 가속기는 서비스 클러스터 노드에 등록된 자원 이름(`nvidia.com/gpu`·`rebellions.ai/ATOM`·`furiosa.ai/rngd` 등)을 자동으로 사용합니다. `ACCEL_RESOURCE`는 기본값이며, 그 클러스터 노드에 없으면 노드에 등록된 가속기를 씁니다. NPU는 해당 device plugin이 설치되어야 노출됩니다(svc-atom: `rebellions.ai/ATOM`).
 
 ## 남은 사항
 - Keycloak·oauth2-proxy 연동 후: 로그인 쿠키 대신 게이트웨이가 전달하는 사용자 정보로 IDE 프록시를 인증하도록 변경
-- API(`/api/ainb/*`)는 현재 요청자를 확인하지 않습니다(포털의 다른 모듈과 같은 단계). 목록을 본인 프로젝트로 거르는 처리는 화면에서 하고 있으며, 게이트웨이 인증 연동 후 서버에서 거르도록 변경할 예정입니다.
+- API(`/api/ainb/*`)는 로그인 여부를 확인합니다. 목록을 본인 프로젝트로 거르는 처리는 화면에서 하고 있으며, 프로젝트 단위 권한 확인은 서버에 아직 없습니다.
 - NPU 노트북 이미지(SDK)와 성능 분석의 NPU 지표(현재 GPU 실측은 nvidia-smi 기반)

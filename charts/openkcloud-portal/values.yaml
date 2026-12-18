@@ -131,7 +131,7 @@ backends:
       PAAS_API_BASE: http://mnt-paas.openkcloud-mnt.svc.cluster.local
       CLUSTER_STORE_SECRET: mnt-ainb-clusters        # 위 clusterStoreSecret 과 같은 이름
       DEFAULT_NAMESPACE: okc
-      ACCEL_RESOURCE: furiosa.ai/rngd  # 서비스 클러스터 NPU(device plugin 설치 후 노출되는 이름)
+      ACCEL_RESOURCE: rebellions.ai/ATOM  # 가속기 자원 이름 기본값 — 클러스터 노드에 없으면 노드에 등록된 가속기를 자동으로 씀(svc-atom: ATOM)
       GPU_RUNTIME_CLASS: ""
 
 # ── 앱 시크릿 — 차트가 만든다(templates/secrets.yaml) ─────────────────

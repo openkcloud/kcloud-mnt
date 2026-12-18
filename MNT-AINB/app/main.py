@@ -24,6 +24,7 @@ iframe 접속은 노트북별 kubectl port-forward 프로세스로 제공 (MVP �
 import json
 import subprocess
 import threading
+import shlex
 import time
 import zlib
 from datetime import datetime, timezone
@@ -226,6 +227,55 @@ class _OnCluster:
 
 crd = _OnCluster("crd")
 core = _OnCluster("core")
+
+
+# ── 가속기 자원 이름 — 클러스터 노드에 실제로 등록된 것을 쓴다 ─────────
+# 서비스 클러스터마다 가속기가 다르다(NVIDIA GPU·Rebellions ATOM·Furiosa RNGD …). ACCEL_RESOURCE 는 기본값이고,
+# 그 클러스터 노드에 없으면 노드에 등록된 가속기 이름을 쓴다(device plugin 이 등록한 이름).
+ACCEL_LABELS = {
+    "nvidia.com/gpu": "GPU",
+    "amd.com/gpu": "GPU",
+    "rebellions.ai/ATOM": "ATOM",
+    "furiosa.ai/rngd": "RNGD",
+    "furiosa.ai/npu": "NPU",
+    "samsung.com/pim": "PIM",
+}
+_accel_cache: dict[str, tuple[float, list[str]]] = {}
+
+
+def _accel_names() -> list[str]:
+    """지금 클러스터 노드에 등록된(할당 가능 1 이상) 가속기 자원 이름 — 60초 캐시."""
+    key = _cid() if MULTI else ""
+    hit = _accel_cache.get(key)
+    if hit and time.monotonic() - hit[0] < 60:
+        return hit[1]
+    names: set[str] = set()
+    try:
+        for n in core.list_node().items:
+            for k, v in (n.status.allocatable or {}).items():
+                if (k in ACCEL_LABELS or k == ACCEL_RESOURCE) and str(v) not in ("", "0"):
+                    names.add(k)
+    except Exception:  # noqa: BLE001 — 조회 실패면 기본값(ACCEL_RESOURCE)으로
+        return [ACCEL_RESOURCE]
+    found = sorted(names, key=lambda k: (k != ACCEL_RESOURCE, k))   # ACCEL_RESOURCE 가 있으면 맨 앞
+    _accel_cache[key] = (time.monotonic(), found)
+    return found
+
+
+def _cluster_accel() -> str:
+    """지금 클러스터의 가속기 자원 이름 — 노드에 없으면 ACCEL_RESOURCE."""
+    names = _accel_names()
+    return names[0] if names else ACCEL_RESOURCE
+
+
+def _accel_kind(requested: Optional[str]) -> str:
+    """요청한 가속기 이름이 이 클러스터에 있으면 그대로, 없으면(예: 화면 옛 값 nvidia.com/gpu) 클러스터 가속기로."""
+    return requested if requested and requested in _accel_names() else _cluster_accel()
+
+
+def _runtime_class_for(kind: Optional[str]) -> Optional[str]:
+    """GPU_RUNTIME_CLASS(nvidia 런타임)는 NVIDIA GPU 에만 붙인다 — NPU 파드에 붙이면 뜨지 못한다."""
+    return GPU_RUNTIME_CLASS if GPU_RUNTIME_CLASS and kind and kind.startswith("nvidia.com/") else None
 
 
 def _apps() -> client.AppsV1Api:
@@ -556,6 +606,70 @@ async def _access_log_mw(request: Request, call_next):
     return response
 
 
+# ── 로그인 확인 — /api/v1/*(게이트웨이 경로 /api/ainb/*)는 포털에 로그인한 사용자만 ─────────
+#   ① 세션 쿠키 okc_session(포털 로그인 직후 화면이 /auth/login 으로 발급받는다) 또는
+#   ② Keycloak 액세스 토큰(Authorization: Bearer — MNT-CORE /api/core/auth/me 로 확인, 30초 캐시)
+#   로그인 경로(/auth/*)와 CORS 사전 요청(OPTIONS)은 제외. AINB_AUTH=off 는 개발 PC 전용.
+#   추론 호출 2개(/serving/{name}/predict, /metrics/llm/chat)는 노트북 예제 코드가 로그인 없이 부르므로
+#   기본으로 열어 두고, AINB_AUTH_PUBLIC_INFER=off 면 이것도 로그인을 요구한다.
+AINB_AUTH = _os.environ.get("AINB_AUTH", "on").strip().lower() not in ("off", "0", "false", "no")
+AINB_AUTH_PUBLIC_INFER = _os.environ.get("AINB_AUTH_PUBLIC_INFER", "on").strip().lower() not in ("off", "0", "false", "no")
+_AUTH_OPEN_PATHS = {"/api/v1/auth/login", "/api/v1/auth/logout", "/api/v1/auth/me"}
+_bearer_ok_cache: dict[str, float] = {}   # 토큰 해시 → 유효 확인 만료 시각(monotonic)
+
+
+def _auth_open(method: str, path: str) -> bool:
+    if path in _AUTH_OPEN_PATHS or not path.startswith("/api/v1/"):
+        return True
+    if AINB_AUTH_PUBLIC_INFER and method == "POST":
+        return path == "/api/v1/metrics/llm/chat" or (
+            path.startswith("/api/v1/serving/") and path.endswith("/predict") and path.count("/") == 5)
+    return False
+
+
+async def _bearer_ok(authz: str) -> bool:
+    """Keycloak 토큰이 유효한지 MNT-CORE /auth/me 로 확인한다(30초 캐시)."""
+    if not authz.lower().startswith("bearer ") or len(authz) < 16:
+        return False
+    import hashlib as _hl
+    key = _hl.sha256(authz.encode()).hexdigest()
+    now = time.monotonic()
+    if _bearer_ok_cache.get(key, 0) > now:
+        return True
+    try:
+        async with httpx.AsyncClient(timeout=10) as cli:
+            r = await cli.get(f"{CORE_API_BASE}/api/core/auth/me", headers={"Authorization": authz})
+    except httpx.HTTPError:
+        return False
+    if r.status_code != 200:
+        return False
+    if len(_bearer_ok_cache) > 2000:
+        _bearer_ok_cache.clear()
+    _bearer_ok_cache[key] = now + 30
+    return True
+
+
+class _RequireLogin:
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if (not AINB_AUTH or scope["type"] != "http" or scope.get("method") == "OPTIONS"
+                or _auth_open(scope.get("method", ""), scope.get("path", ""))):
+            await self.app(scope, receive, send)
+            return
+        from starlette.requests import HTTPConnection
+        from starlette.responses import JSONResponse
+        conn = HTTPConnection(scope)
+        if (_verify_token(conn.cookies.get(SESSION_COOKIE))
+                or await _bearer_ok(conn.headers.get("authorization", ""))):
+            await self.app(scope, receive, send)
+            return
+        await JSONResponse({"detail": "로그인이 필요합니다"}, status_code=401)(scope, receive, send)
+
+
+app.add_middleware(_RequireLogin)   # CORS 보다 먼저 등록 = 안쪽 — 401 응답에도 CORS 헤더가 붙는다
+
 app.add_middleware(
     CORSMiddleware,
     allow_origins=CORS_ORIGINS,
@@ -775,8 +889,11 @@ def _friendly_reason(pod) -> str:
                  reverse=True)
         for e in evs[:5]:
             msg = e.message or ""
-            if f"Insufficient {ACCEL_RESOURCE}" in msg:
-                return "GPU 부족 — 모든 GPU가 사용 중입니다. 다른 노트북을 정지해 자리를 만들거나 GPU 없이 생성하세요"
+            acc = next((k for k in ACCEL_LABELS if f"Insufficient {k}" in msg), None) or (
+                ACCEL_RESOURCE if f"Insufficient {ACCEL_RESOURCE}" in msg else None)
+            if acc:
+                lb = ACCEL_LABELS.get(acc, "가속기")
+                return f"{lb} 부족 — 모든 {lb}가 사용 중입니다. 다른 노트북을 정지해 자리를 만들거나 {lb} 없이 생성하세요"
             if "Insufficient cpu" in msg or "Insufficient memory" in msg:
                 return "CPU/메모리 부족 — 요청 자원을 줄이거나 다른 워크로드를 정리하세요"
             if "exceeded quota" in msg:
@@ -814,13 +931,13 @@ def _status(nb: dict) -> tuple[str, str]:
 def _accel(resources: dict) -> Optional[dict]:
     for key, count in (resources.get("limits") or resources.get("requests") or {}).items():
         if key.endswith(("/gpu", "/npu", "/atom", "/pim")) or key.startswith(
-            ("nvidia.com", "rebellions.ai", "samsung.com")
+            ("nvidia.com", "rebellions.ai", "furiosa.ai", "samsung.com", "amd.com")
         ):
             return {"kind": key, "count": int(count)}
     return None
 
 
-ACCEL_LABEL = {"nvidia.com": "GPU", "rebellions.ai": "NPU", "samsung.com": "PIM"}
+ACCEL_LABEL = {"nvidia.com": "GPU", "amd.com": "GPU", "rebellions.ai": "NPU", "furiosa.ai": "NPU", "samsung.com": "PIM"}
 
 
 def _to_kf_notebook(nb: dict) -> dict:
@@ -927,9 +1044,10 @@ def create_notebook(body: CreateNotebook):
         "requests": {"cpu": body.cpu, "memory": f"{body.memoryGi}Gi"},
         "limits": {},
     }
-    if body.acceleratorKind and body.acceleratorCount > 0:
-        resources["requests"][body.acceleratorKind] = str(body.acceleratorCount)
-        resources["limits"][body.acceleratorKind] = str(body.acceleratorCount)
+    kind = _accel_kind(body.acceleratorKind) if body.acceleratorCount > 0 else None
+    if kind:   # 가속기 이름은 이 클러스터에 실제로 있는 것으로(화면이 보낸 이름이 없으면 클러스터 가속기)
+        resources["requests"][kind] = str(body.acceleratorCount)
+        resources["limits"][kind] = str(body.acceleratorCount)
 
     volumes, mounts = [], []
     if body.storageGb > 0:
@@ -978,8 +1096,7 @@ def create_notebook(body: CreateNotebook):
             **({"nodeSelector": _pin_selector()} if DEV_PIN_NODE else {}),
             # GPU 요청 시 nvidia 컨테이너 런타임을 지정해야 실제 디바이스가
             # 컨테이너에 노출된다 (k3s + nvidia-container-runtime)
-            **({"runtimeClassName": GPU_RUNTIME_CLASS}
-               if body.acceleratorCount > 0 and GPU_RUNTIME_CLASS else {}),
+            **({"runtimeClassName": _runtime_class_for(kind)} if _runtime_class_for(kind) else {}),
             "containers": [{
                 "name": "notebook",
                 "image": body.image,
@@ -998,22 +1115,27 @@ def _base_url(request: Optional[Request]) -> str:
     """요청이 들어온 호스트를 기준으로 접속 주소를 만든다.
     (localhost로 들어오면 localhost, LAN IP로 들어오면 그 IP — WSL 환경에서
      호스트 자신은 자기 LAN IP로 WSL 서비스에 도달하지 못하므로 필수)"""
+    from urllib.parse import urlparse as _urlparse
     if request is not None:
-        fwd_host = request.headers.get("x-forwarded-host")
+        fwd_host = (request.headers.get("x-forwarded-host") or "").split(",")[0].strip()
         host = fwd_host or request.headers.get("host") or ""
         if host:
-            hostname = host.split(":")[0]
-            # 외부 터널(단일 입구, https) 경유면 포트를 붙이지 않는다 —
-            # 밖에서는 8000이 따로 열려 있지 않고 입구가 경로로 라우팅한다
+            hostname, _, host_port = host.partition(":")
+            # https 입구(게이트웨이·외부 터널) 경유 — 내부 포트(8000)는 붙이지 않고, 브라우저가 연 포트만 유지한다.
+            # 예) https://portal.kcloud.etri:25443 → 25443 유지(빼면 IDE 가 다른 포트로 열려 빈 화면), 기본 443 은 생략
             proto = (request.headers.get("x-forwarded-proto")
-                     or request.url.scheme)
+                     or request.url.scheme).split(",")[0].strip()
             if proto == "https" or hostname.endswith(".trycloudflare.com"):
-                return f"https://{hostname}"
+                port = host_port or request.headers.get("x-forwarded-port", "").split(",")[0].strip()
+                if not port:   # 프록시가 포트를 떼고 넘긴 경우 — 같은 호스트면 PUBLIC_BASE_URL 의 포트를 쓴다
+                    pub = _urlparse(PUBLIC_BASE_URL)
+                    if pub.hostname == hostname and pub.port:
+                        port = str(pub.port)
+                return f"https://{hostname}:{port}" if port and port != "443" else f"https://{hostname}"
             # 인그레스·리버스 프록시 경유(클러스터 배포) — 브라우저가 연 주소 그대로
             if fwd_host:
                 return f"{proto}://{fwd_host}"
             # 개발 환경 — 포털이 백엔드 포트로 직접 부른다
-            from urllib.parse import urlparse as _urlparse
             port = _urlparse(PUBLIC_BASE_URL).port
             return f"{proto}://{hostname}:{port}" if port else f"{proto}://{hostname}"
     return PUBLIC_BASE_URL
@@ -1124,10 +1246,10 @@ def _quota_pair(hard: dict, used: dict, keys: list[str]) -> dict:
     return {"used": round(u, 1), "limit": round(h, 1)}
 
 
-ACCEL_QUOTA_KEYS = [
-    f"requests.{ACCEL_RESOURCE}", ACCEL_RESOURCE,
-    "requests.rebellions.ai/atom", "requests.samsung.com/pim",
-]
+ACCEL_QUOTA_KEYS = list(dict.fromkeys(
+    [f"requests.{ACCEL_RESOURCE}", ACCEL_RESOURCE]
+    + [f"requests.{k}" for k in ACCEL_LABELS]
+    + ["requests.rebellions.ai/atom"]))   # 예전 소문자 표기 호환
 
 
 def _parse_cpu(v: str) -> float:
@@ -1239,7 +1361,7 @@ def _to_profile(p: dict) -> dict:
     plugins = ["PodDefaults"]
     if any(k in hard for k in ACCEL_QUOTA_KEYS if "nvidia" in k):
         plugins.append("GPU")
-    if any(k in hard for k in ACCEL_QUOTA_KEYS if "rebellions" in k):
+    if any(k in hard for k in ACCEL_QUOTA_KEYS if "rebellions" in k or "furiosa" in k):
         plugins.append("NPU")
     meta = p.get("metadata", {})
     return {
@@ -1271,7 +1393,7 @@ class CreateProfile(BaseModel):
     ownerEmail: str
     cpu: int = 8
     memoryGi: int = 16
-    acceleratorKey: str = ACCEL_RESOURCE
+    acceleratorKey: Optional[str] = None   # 비우면 서비스 클러스터의 가속기(노드에 등록된 이름)
     acceleratorCount: int = 0
     storageGi: int = 50
     projectId: Optional[str] = None     # 포털 프로젝트 UUID (자원신청 프로비저닝이 채운다)
@@ -1340,7 +1462,7 @@ def create_profile(body: CreateProfile):
         "requests.storage": f"{body.storageGi}Gi",
     }
     if body.acceleratorCount > 0:
-        hard[f"requests.{body.acceleratorKey}"] = str(body.acceleratorCount)
+        hard[f"requests.{body.acceleratorKey or _cluster_accel()}"] = str(body.acceleratorCount)
     metadata: dict = {"name": body.name}
     if body.projectId:
         metadata["labels"] = {PROJECT_LABEL: body.projectId}
@@ -1364,7 +1486,7 @@ class UpdateProfile(BaseModel):
     ownerEmail: Optional[str] = None
     cpu: Optional[int] = None
     memoryGi: Optional[int] = None
-    acceleratorKey: str = ACCEL_RESOURCE
+    acceleratorKey: Optional[str] = None   # 비우면 서비스 클러스터의 가속기(노드에 등록된 이름)
     acceleratorCount: Optional[int] = None
     storageGi: Optional[int] = None
 
@@ -1388,7 +1510,11 @@ def update_profile(name: str, body: UpdateProfile):
     if body.storageGi is not None:
         hard["requests.storage"] = f"{body.storageGi}Gi"
     if body.acceleratorCount is not None:
-        key = f"requests.{body.acceleratorKey}"
+        key = f"requests.{body.acceleratorKey or _cluster_accel()}"
+        # 이 클러스터에 없는 가속기 이름으로 잡힌 몫(예: 설정 기본값으로 만든 furiosa.ai/rngd)은 정리한다
+        present = {f"requests.{k}" for k in _accel_names()}
+        for k in [k for k in hard if k in ACCEL_QUOTA_KEYS and k.startswith("requests.") and k != key and k not in present]:
+            hard.pop(k, None)
         if body.acceleratorCount > 0:
             hard[key] = str(body.acceleratorCount)
         else:
@@ -1942,6 +2068,16 @@ def list_run_artifacts(pipeline_id: str, limit: int = 20):
     return {"items": items[:limit]}
 
 
+def _ws_path(path: str) -> str:
+    """노트북 작업공간(/home/jovyan) 안의 절대 경로 — 밖으로 나가면 400.
+    셸 명령에 넣을 때는 반드시 shlex.quote 로 감싼다(경로 값이 명령으로 실행되지 않게)."""
+    import posixpath
+    p = posixpath.normpath("/home/jovyan/" + str(path or "").lstrip("/"))
+    if chr(0) in p or not (p == "/home/jovyan" or p.startswith("/home/jovyan/")):
+        raise HTTPException(400, "잘못된 경로")
+    return p
+
+
 @app.get("/api/v1/artifacts/download")
 def download_artifact(path: str):
     """아티팩트 파일 다운로드 — path 형식: <bucket>/<object key>"""
@@ -1969,12 +2105,10 @@ def download_workspace_file(name: str, path: str, namespace: str = DEFAULT_NS):
     """노트북 작업공간의 파일 하나를 내려받는다."""
     nb = _get_nb(name, namespace)
     ns = nb["metadata"]["namespace"]
-    if ".." in path:
-        raise HTTPException(400, "잘못된 경로")
-    target = f"/home/jovyan/{path.lstrip('/')}"
+    target = _ws_path(path)
+    # 셸을 거치지 않고 cat 에 인자로 넘긴다 — 경로에 따옴표·세미콜론이 있어도 명령이 되지 않는다
     proc = subprocess.run(
-        ["kubectl", "-n", ns, "exec", f"{name}-0", "--", "sh", "-c",
-         f"cat '{target}'"],
+        ["kubectl", "-n", ns, "exec", f"{name}-0", "--", "cat", "--", target],
         stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=300, env=_kenv())
     if proc.returncode != 0 or not proc.stdout:
         raise HTTPException(404, "파일을 찾을 수 없습니다")
@@ -2135,7 +2269,7 @@ def _trial_spec(body: "CreateExperiment", real: bool, cm_name: str) -> dict:
                         "python3 /scripts/train.py "
                         "${trialParameters.learningRate} "
                         "${trialParameters.batchSize} "
-                        f"{body.epochs} {body.datasetUri}"],
+                        f"{shlex.quote(str(body.epochs))} {shlex.quote(str(body.datasetUri))}"],
             "env": env,
             "volumeMounts": [{"name": "script", "mountPath": "/scripts"}],
             "resources": {
@@ -2302,7 +2436,7 @@ def _to_isvc(s: dict) -> dict:
         # 자원 변경 화면을 채우기 위한 현재 값
         "cpu": str(limits.get("cpu", "")),
         "memoryGi": int(str(limits.get("memory", "0Gi")).replace("Gi", "") or 0),
-        "gpu": int(limits.get(ACCEL_RESOURCE, 0) or 0),
+        "gpu": int(next((limits[k] for k in (ACCEL_RESOURCE, *ACCEL_LABELS) if k in limits), 0) or 0),
         "modelName": (model.get("modelFormat") or {}).get("name", "custom"),
         "modelVersion": (model.get("storageUri") or "").split("/")[-1] or "v1",
         "ownerId": "u-000",
@@ -2638,14 +2772,14 @@ def import_model_from_notebook(body: ImportModel):
     import tarfile, tempfile, io as _io, os as _o
     nb = _get_nb(body.notebook, body.namespace)
     ns = nb["metadata"]["namespace"]
-    src = f"/home/jovyan/{body.path.strip('/')}"
+    src = _ws_path(body.path)
 
     with tempfile.TemporaryDirectory() as tmp:
         tar_path = _o.path.join(tmp, "m.tar")
         with open(tar_path, "wb") as f:
             p = subprocess.run(
                 ["kubectl", "-n", ns, "exec", f"{body.notebook}-0", "--",
-                 "sh", "-c", f"cd {src} && tar cf - ."],
+                 "sh", "-c", f"cd {shlex.quote(src)} && tar cf - ."],
                 stdout=f, stderr=subprocess.DEVNULL, timeout=600, env=_kenv())
         if p.returncode != 0 or _o.path.getsize(tar_path) == 0:
             raise HTTPException(400, f"경로를 찾을 수 없습니다: {body.path}")
@@ -3171,15 +3305,12 @@ from kubernetes.stream import stream as _stream
 def notebook_files(name: str, namespace: str = DEFAULT_NS, path: str = ""):
     nb = _get_nb(name, namespace)
     namespace = nb["metadata"]["namespace"]
-    home = "/home/jovyan"
-    target = f"{home}/{path}".rstrip("/")
-    if ".." in path:
-        raise HTTPException(400, "invalid path")
+    target = _ws_path(path)
     try:
         raw = str(_stream(_exec_api().connect_get_namespaced_pod_exec,
                           f"{name}-0", namespace,
                           command=["sh", "-c",
-                                   f"ls -lA --time-style=+%Y-%m-%dT%H:%M {target} 2>/dev/null | tail -n +2"],
+                                   f"ls -lA --time-style=+%Y-%m-%dT%H:%M -- {shlex.quote(target)} 2>/dev/null | tail -n +2"],
                           stderr=True, stdin=False, stdout=True, tty=False,
                           _request_timeout=10))
     except Exception as e:
@@ -3373,9 +3504,10 @@ def resize_notebook(name: str, body: ResizeBody, namespace: str = DEFAULT_NS):
         "requests": {"cpu": body.cpu, "memory": f"{body.memoryGi}Gi"},
         "limits": {},
     }
-    if body.acceleratorKind and body.acceleratorCount > 0:
-        resources["requests"][body.acceleratorKind] = str(body.acceleratorCount)
-        resources["limits"][body.acceleratorKind] = str(body.acceleratorCount)
+    kind = _accel_kind(body.acceleratorKind) if body.acceleratorCount > 0 else None
+    if kind:   # 가속기 이름은 이 클러스터에 실제로 있는 것으로(화면이 보낸 이름이 없으면 클러스터 가속기)
+        resources["requests"][kind] = str(body.acceleratorCount)
+        resources["limits"][kind] = str(body.acceleratorCount)
     # 주의: CRD 패치는 배열을 통째로 교체한다. 컨테이너를 일부만 적어 보내면
     # volumeMounts(작업 볼륨)·env 같은 나머지 설정이 사라진다.
     # → 기존 컨테이너를 그대로 복사하고 resources만 바꿔서 보낸다.
@@ -3392,8 +3524,7 @@ def resize_notebook(name: str, body: ResizeBody, namespace: str = DEFAULT_NS):
     pod_spec: dict = {"containers": [container]}
     # GPU 유무에 따라 nvidia 런타임 지정/해제
     if GPU_RUNTIME_CLASS:
-        pod_spec["runtimeClassName"] = (
-            GPU_RUNTIME_CLASS if body.acceleratorCount > 0 else None)
+        pod_spec["runtimeClassName"] = _runtime_class_for(kind)
     crd.patch_namespaced_custom_object(
         GROUP, VERSION, ns, PLURAL, name,
         {"spec": {"template": {"spec": pod_spec}}})
@@ -4490,7 +4621,7 @@ _SMI_Q = ("nvidia-smi --query-gpu=name,utilization.gpu,memory.used,"
 
 
 @app.get("/api/v1/resources/gpu-availability")
-def gpu_availability():
+def gpu_availability(namespace: Optional[str] = None):
     """클러스터 GPU 총량·사용량·여유 — 노트북 생성 폼에서 선택 가능 수량 안내.
 
     중요: 하나의 워크로드는 노드 한 대 안에서만 돈다. 클러스터에 2장이
@@ -4498,10 +4629,13 @@ def gpu_availability():
     그래서 노드별 여유(perNode)와 한 번에 요청 가능한 최대치(maxPerPod)를
     함께 준다.
     """
+    if namespace:
+        _route_ns(namespace)   # 그 워크스페이스가 있는 서비스 클러스터의 가속기를 본다(PaaS 모드)
+    res = _cluster_accel()
     per_node: dict[str, dict] = {}
     total = 0
     for n in core.list_node().items:
-        alloc = (n.status.allocatable or {}).get(ACCEL_RESOURCE)
+        alloc = (n.status.allocatable or {}).get(res)
         cnt = int(alloc) if alloc else 0
         total += cnt
         if cnt:
@@ -4512,8 +4646,8 @@ def gpu_availability():
     for p in core.list_pod_for_all_namespaces(
             field_selector="status.phase=Running").items:
         for c in p.spec.containers:
-            lim = ((c.resources.limits or {}).get(ACCEL_RESOURCE)
-                   or (c.resources.requests or {}).get(ACCEL_RESOURCE))
+            lim = ((c.resources.limits or {}).get(res)
+                   or (c.resources.requests or {}).get(res))
             if lim:
                 n = int(lim)
                 used += n
@@ -4525,7 +4659,8 @@ def gpu_availability():
                     ent["used"] += n
                     ent["free"] = max(0, ent["total"] - ent["used"])
     nodes = sorted(per_node.values(), key=lambda x: x["node"])
-    return {"total": total, "used": used, "available": max(0, total - used),
+    return {"resource": res, "label": ACCEL_LABELS.get(res, "가속기"),
+            "total": total, "used": used, "available": max(0, total - used),
             "perNode": nodes,
             # 한 워크로드가 요청할 수 있는 최대 장수
             "maxPerPod": max([n["free"] for n in nodes], default=0),
