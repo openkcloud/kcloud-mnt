@@ -64,6 +64,9 @@ interface Props {
 }
 
 interface GpuAvailability {
+  /** 가속기 자원 이름(예: nvidia.com/gpu, rebellions.ai/ATOM)과 화면 표시 이름(GPU, ATOM) */
+  resource?: string;
+  label?: string;
   total: number;
   used: number;
   available: number;
@@ -84,16 +87,6 @@ interface ProfileQuota {
 }
 
 export function NotebookCreateDialog({ open, onOpenChange, namespaces, preset }: Props) {
-  const { data: avail } = useQuery({
-    queryKey: ["gpu-availability"],
-    queryFn: async () => {
-      const res = await ainbFetch(`/resources/gpu-availability`);
-      if (!res.ok) throw new Error(`${res.status}`);
-      return res.json() as Promise<GpuAvailability>;
-    },
-    enabled: open,
-    refetchInterval: open ? 5000 : false,
-  });
   // 워크스페이스(Profile)에 배정된 한도 — 초과하면 만들어져도 파드가 뜨지 않는다
   const { data: profiles } = useQuery({
     queryKey: ["kf", "profiles", "quota"],
@@ -110,6 +103,18 @@ export function NotebookCreateDialog({ open, onOpenChange, namespaces, preset }:
   // 목록(워크스페이스)이 나중에 오거나 바뀌어도 고를 수 있는 값만 쓴다 — 없으면 첫 번째
   const [picked, setPicked] = React.useState("");
   const namespace = namespaces.includes(picked) ? picked : (namespaces[0] ?? "");
+  // 고른 워크스페이스가 있는 서비스 클러스터의 가속기(GPU·ATOM 등) — 이름과 수량은 클러스터 노드 기준
+  const { data: avail } = useQuery({
+    queryKey: ["gpu-availability", namespace],
+    queryFn: async () => {
+      const res = await ainbFetch(`/resources/gpu-availability?namespace=${encodeURIComponent(namespace)}`);
+      if (!res.ok) throw new Error(`${res.status}`);
+      return res.json() as Promise<GpuAvailability>;
+    },
+    enabled: open && !!namespace,
+    refetchInterval: open ? 5000 : false,
+  });
+  const acc = avail?.label ?? "GPU";
   const [template, setTemplate] = React.useState<string>(preset?.template ?? "codeserver");
   const [cpu, setCpu] = React.useState("1");
   const [memoryGi, setMemoryGi] = React.useState("2");
@@ -159,7 +164,7 @@ export function NotebookCreateDialog({ open, onOpenChange, namespaces, preset }:
     if (Number(cpu) > left.cpu) overs.push(`vCPU ${cpu}개 (남은 몫 ${left.cpu}개)`);
     if (Number(memoryGi) > left.mem) overs.push(`메모리 ${memoryGi}GB (남은 몫 ${left.mem}GB)`);
     if (Number(storageGb) > left.storage) overs.push(`볼륨 ${storageGb}GB (남은 몫 ${left.storage}GB)`);
-    if (gpuVal > left.gpu) overs.push(`GPU ${gpuVal}장 (남은 몫 ${left.gpu}장)`);
+    if (gpuVal > left.gpu) overs.push(`${acc} ${gpuVal}장 (남은 몫 ${left.gpu}장)`);
   }
   const quotaError = overs.length > 0;
 
@@ -184,7 +189,7 @@ export function NotebookCreateDialog({ open, onOpenChange, namespaces, preset }:
       image: tpl.image,
       cpu,
       memoryGi: Number(memoryGi),
-      acceleratorKind: gpuVal > 0 ? "nvidia.com/gpu" : undefined,
+      acceleratorKind: gpuVal > 0 ? avail?.resource : undefined,
       acceleratorCount: gpuVal,
       storageGb: Number(storageGb),
     });
@@ -246,7 +251,7 @@ export function NotebookCreateDialog({ open, onOpenChange, namespaces, preset }:
             <div className="rounded-md border border-border bg-secondary/40 px-3 py-2 text-[11px]">
               <b>{namespace}</b> 워크스페이스에 남은 몫 —
               vCPU <b>{left.cpu}</b>개 · 메모리 <b>{left.mem}</b>GB ·
-              GPU <b>{left.gpu}</b>장 · 볼륨 <b>{left.storage}</b>GB
+              {acc} <b>{left.gpu}</b>장 · 볼륨 <b>{left.storage}</b>GB
               <div className="mt-0.5 text-muted-foreground">
                 이 범위를 넘으면 노트북이 만들어져도 실행되지 않습니다.
               </div>
@@ -261,7 +266,7 @@ export function NotebookCreateDialog({ open, onOpenChange, namespaces, preset }:
             )}>
               {avail.available > 0 ? (
                 <>
-                  클러스터 GPU <b>{avail.available}장 여유</b> (전체 {avail.total}장 중 {avail.used}장 사용 중)
+                  클러스터 {acc} <b>{avail.available}장 여유</b> (전체 {avail.total}장 중 {avail.used}장 사용 중)
                   {avail.perNode.length > 1 && (
                     <div className="mt-0.5">
                       {avail.perNode.map((n) => `${n.node} ${n.free}/${n.total}장`).join(" · ")}
@@ -272,7 +277,7 @@ export function NotebookCreateDialog({ open, onOpenChange, namespaces, preset }:
                 </>
               ) : (
                 <>
-                  <b>GPU {avail.total}장 모두 사용 중</b> — 지금은 CPU로만 만들 수 있습니다.
+                  <b>{acc} {avail.total}장 모두 사용 중</b> — 지금은 CPU로만 만들 수 있습니다.
                 </>
               )}
             </div>
@@ -287,7 +292,7 @@ export function NotebookCreateDialog({ open, onOpenChange, namespaces, preset }:
               <Input id="nb-mem" value={memoryGi} onChange={(e) => setMemoryGi(e.target.value)} />
             </div>
             <div className="space-y-1.5">
-              <Label>GPU {avail && <span className="text-[10px] font-normal text-muted-foreground">({avail.available}/{avail.total} 여유)</span>}</Label>
+              <Label>{acc} {avail && <span className="text-[10px] font-normal text-muted-foreground">({avail.available}/{avail.total} 여유)</span>}</Label>
               <Select value={String(gpuVal)} onValueChange={setGpu}>
                 <SelectTrigger><SelectValue /></SelectTrigger>
                 <SelectContent>

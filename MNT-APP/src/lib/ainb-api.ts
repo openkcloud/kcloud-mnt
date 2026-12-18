@@ -8,6 +8,7 @@
  *
  * 목업 폴백 없음 — MSW 에 /api/ainb 핸들러가 없어 요청은 그대로 백엔드로 간다.
  * IDE 프록시(/notebook/*)가 세션 쿠키(okc_session)를 쓰므로 모든 호출에 credentials: "include".
+ * MNT-AINB 는 /api/ainb/* 에 로그인을 요구한다 — 세션 쿠키가 없거나 만료돼도 되도록 Keycloak 토큰(Bearer)도 붙인다.
  */
 import { useQuery } from "@tanstack/react-query";
 import { accessToken } from "@/lib/keycloak";
@@ -22,10 +23,16 @@ export const AINB_BASE = RAW ?? "";
  * 기다리는 호출에 쓴다.
  */
 export async function ainbFetch(path: string, init: RequestInit = {}, timeoutMs?: number): Promise<Response> {
+  const headers = new Headers(init.headers);
+  if (!headers.has("Authorization")) {
+    const token = await accessToken().catch(() => undefined);
+    if (token) headers.set("Authorization", `Bearer ${token}`);
+  }
   try {
     return await fetch(`${AINB_BASE}/api/ainb${path}`, {
       credentials: "include",
       ...init,
+      headers,
       ...(timeoutMs ? { signal: AbortSignal.timeout(timeoutMs) } : {}),
     });
   } catch (e) {

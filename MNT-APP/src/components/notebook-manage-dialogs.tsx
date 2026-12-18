@@ -112,7 +112,7 @@ export function SnapshotDialog({
 /* ─────────────────────────────────────────────────────────
  * 리소스 변경 — CPU/메모리/GPU 재할당 (재시작 동반, 파일 유지)
  * ───────────────────────────────────────────────────────── */
-interface GpuAvailability { total: number; used: number; available: number }
+interface GpuAvailability { resource?: string; label?: string; total: number; used: number; available: number }
 
 export function ResizeDialog({
   nb, open, onOpenChange,
@@ -124,9 +124,9 @@ export function ResizeDialog({
   const qc = useQueryClient();
 
   const { data: avail } = useQuery({
-    queryKey: ["gpu-availability"],
+    queryKey: ["gpu-availability", nb?.namespace],
     queryFn: async () => {
-      const res = await ainbFetch(`/resources/gpu-availability`);
+      const res = await ainbFetch(`/resources/gpu-availability?namespace=${encodeURIComponent(nb?.namespace ?? "")}`);
       if (!res.ok) throw new Error(`${res.status}`);
       return res.json() as Promise<GpuAvailability>;
     },
@@ -154,7 +154,7 @@ export function ResizeDialog({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           cpu, memoryGi: Number(memoryGi),
-          acceleratorKind: "nvidia.com/gpu",
+          acceleratorKind: avail?.resource,   // 비우면 서버가 그 클러스터의 가속기로 정한다
           acceleratorCount: Number(gpu),
         }),
       });
@@ -192,7 +192,7 @@ export function ResizeDialog({
             <Input id="rz-mem" value={memoryGi} onChange={(e) => setMemoryGi(e.target.value)} />
           </div>
           <div className="space-y-1.5">
-            <Label>GPU {avail && <span className="text-[10px] font-normal text-muted-foreground">(선택 가능 {selectable})</span>}</Label>
+            <Label>{avail?.label ?? "GPU"} {avail && <span className="text-[10px] font-normal text-muted-foreground">(선택 가능 {selectable})</span>}</Label>
             <Select value={gpu} onValueChange={setGpu}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
@@ -207,7 +207,7 @@ export function ResizeDialog({
           </div>
         </div>
         <p className="text-[11px] text-muted-foreground">
-          현재 할당: {nb.cpu} vCPU · {nb.memGb} GiB · GPU {nb.acceleratorCount}장
+          현재 할당: {nb.cpu} vCPU · {nb.memGb} GiB · {avail?.label ?? "GPU"} {nb.acceleratorCount}장
         </p>
         {nb.storageGb > 0 && (
           <p className="text-[11px] leading-snug text-amber-700">
